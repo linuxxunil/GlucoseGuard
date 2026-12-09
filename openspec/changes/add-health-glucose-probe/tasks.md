@@ -27,7 +27,7 @@
 
 ## 5. 打開安耐糖與手動輸入（current-glucose）
 
-- [ ] 5.1 實作 `GlucoseGuard/GlucoseGuard/Services/CGMAppLauncher.swift`：自訂 URL Scheme（`canOpenURL` 檢查）與捷徑 `shortcuts://run-shortcut?name=` 兩種方式、可用性狀態、測試動作
+- [x] 5.1 實作 `GlucoseGuard/GlucoseGuard/Services/CGMAppLauncher.swift`：自訂 URL Scheme（`canOpenURL` 檢查）與捷徑 `shortcuts://run-shortcut?name=` 兩種方式、可用性狀態、測試動作（已驗證捷徑；URL Scheme 因不知道安耐糖的代號而略過，保留為選填功能）
 - [x] 5.2 實作切回偵測：在 `GlucoseGuard/GlucoseGuard/Model/ProbeModel.swift` 監聽 scenePhase，「等待安耐糖更新」時回到前景自動重讀；仍過舊時顯示「安耐糖沒有立即同步到健康」並記錄一次未觸發更新；在實機分別測試兩種打開方式
 - [x] 5.3 實作 `GlucoseGuard/GlucoseGuard/Views/ManualGlucoseView.swift`：數值（依單位）與五種趨勢、範圍驗證與低血糖提示、只存在 UserDefaults 不寫入 Health
 
