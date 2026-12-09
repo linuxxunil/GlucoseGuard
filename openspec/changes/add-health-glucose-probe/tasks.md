@@ -2,7 +2,7 @@
 
 ## 1. 專案骨架
 
-- [ ] 1.1 由使用者在 Xcode 建立 iOS App 專案 `GlucoseGuard/GlucoseGuard.xcodeproj`（SwiftUI、iOS 17 以上、顯示名稱「守護血糖」、Personal Team），開啟 HealthKit 能力（含 Background Delivery），在 Info 加入 `NSHealthShareUsageDescription` 與 `LSApplicationQueriesSchemes`（含 `shortcuts`），推送到 GitHub；確認 `xcodebuild -scheme GlucoseGuard -destination 'generic/platform=iOS Simulator' build` 成功。探測版即為正式 App 的第一版
+- [ ] 1.1 由使用者在 Xcode 建立 iOS App 專案 `GlucoseGuard/GlucoseGuard.xcodeproj`（SwiftUI、iOS 17 以上、顯示名稱「守護血糖」、Personal Team），開啟 HealthKit 能力（免費帳號不含 Background Delivery），在 Info 加入 `NSHealthShareUsageDescription` 與 `LSApplicationQueriesSchemes`（含 `shortcuts`），推送到 GitHub；確認 `xcodebuild -scheme GlucoseGuard -destination 'generic/platform=iOS Simulator' build` 成功。探測版即為正式 App 的第一版
 - [x] 1.2 確認 `Packages/GlucoseCore/Package.swift` 可用 `swift build` 建置；將先前草擬但本變更用不到的 `CycleAnalyzer.swift`、`GlucoseAnalyzer.swift` 移出建置範圍（移到 `Packages/GlucoseCore/Drafts/`），確認 `swift build` 成功
 - [ ] 1.3 由使用者在 Xcode 把本地套件 `Packages/GlucoseCore` 加入 GlucoseGuard 目標（File → Add Package Dependencies → Add Local），確認 App 中 `import GlucoseCore` 可編譯
 - [ ] 1.4 確認 `.gitignore` 排除 `xcuserdata/`、`.build/`、`DerivedData/` 但保留 `.xcodeproj`，且 `git status` 不出現個人設定檔
@@ -23,7 +23,7 @@
 ## 4. Apple Health 讀取（glucose-source）
 
 - [ ] 4.1 實作 `GlucoseGuard/GlucoseGuard/Services/GlucoseHealthStore.swift`：可用性檢查、只請求血糖讀取、anchored query 首次載入 30 天（mg/dL、保留來源名稱）、保存 anchor
-- [ ] 4.2 在 `GlucoseHealthStore.swift` 加入 observer query 與 `enableBackgroundDelivery(.immediate)`，新樣本依取得方式（前景、背景通知、回到前景）寫入延遲紀錄 `GlucoseGuard/GlucoseGuard/Services/LatencyLog.swift`（JSON 於 Application Support，保留 14 天）；在實機確認 App 開著時新讀數會自動出現
+- [ ] 4.2 在 `GlucoseHealthStore.swift` 加入 observer query；若 entitlement 含 Background Delivery 才呼叫 `enableBackgroundDelivery(.immediate)`，新樣本依取得方式（前景、背景通知、回到前景）寫入延遲紀錄 `GlucoseGuard/GlucoseGuard/Services/LatencyLog.swift`（JSON 於 Application Support，保留 14 天）；在實機確認 App 開著時新讀數會自動出現
 
 ## 5. 打開安耐糖與手動輸入（current-glucose）
 

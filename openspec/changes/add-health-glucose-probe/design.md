@@ -22,6 +22,7 @@
 ### 1. 讀取方式：HKAnchoredObjectQuery ＋ HKObserverQuery ＋ 背景通知
 - 首次載入用 anchored query 取得 30 天資料並保存 anchor；之後每次只取 anchor 之後新增的樣本。
 - observer query 搭配 `enableBackgroundDelivery(for: bloodGlucose, frequency: .immediate)`，有新資料時喚醒 App（實際頻率由 iOS 決定）。
+- 免費 Apple ID（Personal Team）簽名時，Background Delivery 權限可能無法取得描述檔，因此專案預設**不含**此權限；App 開著時 observer query 仍可即時更新。付費開發者帳號才加回 `com.apple.developer.healthkit.background-delivery`，並呼叫 `enableBackgroundDelivery`。
 - 替代方案：每次重新查詢 30 天全部資料 → 簡單，但無法分辨哪些是「新出現」的樣本，也就無法量測延遲。
 
 ### 2. 延遲量測：以「首次讀到時間」近似寫入時間
