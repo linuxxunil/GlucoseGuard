@@ -146,6 +146,13 @@ final class ProbeModel {
         }
     }
 
+    /// Readings between two dates (for meal outcomes and fasting summaries). Empty if Health is unavailable.
+    func loadHistory(from start: Date, to end: Date) async -> [GlucoseReading] {
+        if isDemo { return readings.filter { $0.date >= start && $0.date <= end } }
+        guard health.isAvailable else { return [] }
+        return (try? await health.loadRange(from: start, to: end)) ?? []
+    }
+
     func stop() {
         observing?.cancel()
         observing = nil

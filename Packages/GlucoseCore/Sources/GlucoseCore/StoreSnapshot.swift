@@ -67,6 +67,13 @@ public struct StoreLoadResult: Sendable {
     public var wasCorrupted: Bool
     /// The file was written by a newer version of the app.
     public var isFromNewerVersion: Bool
+
+    public init(snapshot: StoreSnapshot, skippedRecords: Int, wasCorrupted: Bool, isFromNewerVersion: Bool) {
+        self.snapshot = snapshot
+        self.skippedRecords = skippedRecords
+        self.wasCorrupted = wasCorrupted
+        self.isFromNewerVersion = isFromNewerVersion
+    }
 }
 
 public enum StoreCoding {

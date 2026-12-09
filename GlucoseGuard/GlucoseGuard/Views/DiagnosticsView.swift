@@ -6,7 +6,7 @@ struct DiagnosticsView: View {
     let model: ProbeModel
 
     var body: some View {
-        NavigationStack {
+        Group {
             List {
                 if model.diagnostics.isEmpty {
                     Section { Text("還沒有血糖資料。").foregroundStyle(.secondary) }

@@ -6,7 +6,7 @@ struct ProbeSettingsView: View {
     @State private var testResult: String?
 
     var body: some View {
-        NavigationStack {
+        Group {
             Form {
                 Section("顯示") {
                     Picker("血糖單位", selection: $model.unit) {
@@ -64,7 +64,7 @@ struct ProbeSettingsView: View {
                 }
                 #endif
             }
-            .navigationTitle("設定")
+            .navigationTitle("血糖來源")
         }
     }
 }

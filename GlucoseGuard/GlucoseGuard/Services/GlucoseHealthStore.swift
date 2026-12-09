@@ -53,6 +53,18 @@ actor GlucoseHealthStore {
         return samples.map(reading(from:))
     }
 
+    /// Glucose samples between two dates, oldest first, from every source.
+    func loadRange(from start: Date, to end: Date) async throws -> [GlucoseReading] {
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: glucoseType, predicate: predicate)],
+            sortDescriptors: [SortDescriptor(\.endDate)],
+            limit: HKObjectQueryNoLimit
+        )
+        let samples = try await descriptor.result(for: store)
+        return samples.map(reading(from:))
+    }
+
     /// Streams newly added samples. Cancel the consuming task (or stop iterating) to stop it.
     func observe(days: Int, now: Date = .now) -> AsyncThrowingStream<HealthBatch, Error> {
         let predicate = windowPredicate(days: days, now: now)

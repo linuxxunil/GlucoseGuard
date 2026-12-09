@@ -4,6 +4,8 @@
 <dict>
 	<key>NSHealthShareUsageDescription</key>
 	<string>讀取「健康」中的血糖資料，用於顯示目前血糖並檢查資料是否完整。</string>
+	<key>NSCameraUsageDescription</key>
+	<string>用來替每一餐拍照，記錄你吃了什麼。照片只存在這支手機。</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>shortcuts</string>
