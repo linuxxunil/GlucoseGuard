@@ -33,13 +33,13 @@
 
 ## 6. 畫面
 
-- [ ] 6.1 實作 `GlucoseGuard/GlucoseGuard/GlucoseGuardApp.swift` 與 `GlucoseGuard/GlucoseGuard/Views/ProbeView.swift`：目前血糖卡（數值、趨勢、時間、來源、新鮮度）、過舊時的詢問（打開安耐糖／手動輸入／稍後）、24 小時曲線、無資料時的原因與檢查步驟、不支援 Health 時的說明；在模擬器以 DEBUG 示範資料確認版面
-- [ ] 6.2 實作 `GlucoseGuard/GlucoseGuard/Views/DiagnosticsView.swift`：依來源的 30 天每日筆數與缺口清單、延遲統計（中位數、P90、樣本數、取得方式）、「打開安耐糖未觸發更新」次數
-- [ ] 6.3 實作 `GlucoseGuard/GlucoseGuard/Views/ProbeSettingsView.swift`：URL Scheme 欄位與測試、捷徑名稱與測試、新鮮度門檻、單位、匯出診斷摘要（純文字、不含原始讀數）
+- [x] 6.1 實作 `GlucoseGuard/GlucoseGuard/GlucoseGuardApp.swift` 與 `GlucoseGuard/GlucoseGuard/Views/ProbeView.swift`：目前血糖卡（數值、趨勢、時間、來源、新鮮度）、過舊時的詢問（打開安耐糖／手動輸入／稍後）、24 小時曲線、無資料時的原因與檢查步驟、不支援 Health 時的說明；在模擬器以 DEBUG 示範資料確認版面
+- [x] 6.2 實作 `GlucoseGuard/GlucoseGuard/Views/DiagnosticsView.swift`：依來源的 30 天每日筆數與缺口清單、延遲統計（中位數、P90、樣本數、取得方式）、「打開安耐糖未觸發更新」次數
+- [x] 6.3 實作 `GlucoseGuard/GlucoseGuard/Views/ProbeSettingsView.swift`：URL Scheme 欄位與測試、捷徑名稱與測試、新鮮度門檻、單位、匯出診斷摘要（純文字、不含原始讀數）
 
 ## 7. 文件與實機驗證
 
-- [ ] 7.1 撰寫 `README.md`（繁中）：安裝步驟（Xcode 開啟專案、Team、實機、開發者模式）、建立「打開安耐糖」捷徑的步驟、探測要觀察的項目、`swift test` 指令，並確認步驟可照做
+- [x] 7.1 撰寫 `README.md`（繁中）：安裝步驟（Xcode 開啟專案、Team、實機、開發者模式）、建立「打開安耐糖」捷徑的步驟、探測要觀察的項目、`swift test` 指令，並確認步驟可照做
 - [ ] 7.2 由使用者在配戴安耐糖的 iPhone 上執行至少 3 天，匯出診斷摘要，並把結論（完整性、延遲中位數與 P90、打開安耐糖是否觸發同步、可用的打開方式）寫入 `openspec/changes/add-health-glucose-probe/findings.md`
 
 ## Workflow follow-up
