@@ -3,22 +3,22 @@
 ## 1. 專案骨架
 
 - [ ] 1.1 由使用者在 Xcode 建立 iOS App 專案 `GlucoseGuard/GlucoseGuard.xcodeproj`（SwiftUI、iOS 17 以上、顯示名稱「守護血糖」、Personal Team），開啟 HealthKit 能力（含 Background Delivery），在 Info 加入 `NSHealthShareUsageDescription` 與 `LSApplicationQueriesSchemes`（含 `shortcuts`），推送到 GitHub；確認 `xcodebuild -scheme GlucoseGuard -destination 'generic/platform=iOS Simulator' build` 成功。探測版即為正式 App 的第一版
-- [ ] 1.2 確認 `Packages/GlucoseCore/Package.swift` 可用 `swift build` 建置；將先前草擬但本變更用不到的 `CycleAnalyzer.swift`、`GlucoseAnalyzer.swift` 移出建置範圍（移到 `Packages/GlucoseCore/Drafts/`），確認 `swift build` 成功
+- [x] 1.2 確認 `Packages/GlucoseCore/Package.swift` 可用 `swift build` 建置；將先前草擬但本變更用不到的 `CycleAnalyzer.swift`、`GlucoseAnalyzer.swift` 移出建置範圍（移到 `Packages/GlucoseCore/Drafts/`），確認 `swift build` 成功
 - [ ] 1.3 由使用者在 Xcode 把本地套件 `Packages/GlucoseCore` 加入 GlucoseGuard 目標（File → Add Package Dependencies → Add Local），確認 App 中 `import GlucoseCore` 可編譯
 - [ ] 1.4 確認 `.gitignore` 排除 `xcuserdata/`、`.build/`、`DerivedData/` 但保留 `.xcodeproj`，且 `git status` 不出現個人設定檔
 
 ## 2. 讀數診斷（glucose-source）
 
-- [ ] 2.1 精簡 `Packages/GlucoseCore/Sources/GlucoseCore/Models.swift`：`GlucoseReading` 加入來源名稱，保留 `GlucoseUnit` 換算，並撰寫 `Tests/GlucoseCoreTests/ModelsTests.swift`（6.0 mmol/L ≈ 108 mg/dL），確認 `swift test` 通過
-- [ ] 2.2 實作 `Packages/GlucoseCore/Sources/GlucoseCore/ReadingDiagnostics.swift`：依來源計算總筆數、每日筆數、間隔中位數、>15 分鐘缺口數與最長缺口、最新一筆距今分鐘數
-- [ ] 2.3 撰寫 `Tests/GlucoseCoreTests/ReadingDiagnosticsTests.swift`：每 3 分鐘一筆一整天（480 筆、中位數 3、缺口 0）、中間 2 小時中斷（缺口 1、最長 120）、多來源分開計算，確認 `swift test` 通過
-- [ ] 2.4 實作 `Packages/GlucoseCore/Sources/GlucoseCore/LatencyStats.swift`：觀測延遲紀錄（讀數時間、首次讀到時間、取得方式）、最近 7 天中位數與 P90、排除首次載入
-- [ ] 2.5 撰寫 `Tests/GlucoseCoreTests/LatencyStatsTests.swift`：1 分鐘延遲情境、首次載入顯示尚無樣本、7 天外資料排除、依取得方式篩選，確認 `swift test` 通過
+- [x] 2.1 精簡 `Packages/GlucoseCore/Sources/GlucoseCore/Models.swift`：`GlucoseReading` 加入來源名稱，保留 `GlucoseUnit` 換算，並撰寫 `Tests/GlucoseCoreTests/ModelsTests.swift`（6.0 mmol/L ≈ 108 mg/dL），確認 `swift test` 通過
+- [x] 2.2 實作 `Packages/GlucoseCore/Sources/GlucoseCore/ReadingDiagnostics.swift`：依來源計算總筆數、每日筆數、間隔中位數、>15 分鐘缺口數與最長缺口、最新一筆距今分鐘數
+- [x] 2.3 撰寫 `Tests/GlucoseCoreTests/ReadingDiagnosticsTests.swift`：每 3 分鐘一筆一整天（480 筆、中位數 3、缺口 0）、中間 2 小時中斷（缺口 1、最長 120）、多來源分開計算，確認 `swift test` 通過
+- [x] 2.4 實作 `Packages/GlucoseCore/Sources/GlucoseCore/LatencyStats.swift`：觀測延遲紀錄（讀數時間、首次讀到時間、取得方式）、最近 7 天中位數與 P90、排除首次載入
+- [x] 2.5 撰寫 `Tests/GlucoseCoreTests/LatencyStatsTests.swift`：1 分鐘延遲情境、首次載入顯示尚無樣本、7 天外資料排除、依取得方式篩選，確認 `swift test` 通過
 
 ## 3. 目前血糖判斷（current-glucose）
 
-- [ ] 3.1 實作 `Packages/GlucoseCore/Sources/GlucoseCore/CurrentGlucoseResolver.swift`：比較 Health 最新讀數與手動輸入取較新者、新鮮度（門檻預設 15 分鐘）、是否應詢問（同一筆最新資料選「稍後」後不再問）、手動輸入範圍 40–400 mg/dL 驗證與趨勢列舉
-- [ ] 3.2 撰寫 `Tests/GlucoseCoreTests/CurrentGlucoseResolverTests.swift`：6 分鐘前為新且不詢問、47 分鐘前為過舊且詢問、稍後後不再詢問、新讀數出現後重新可詢問、手動 20 mg/dL 被拒、Health 出現較新讀數時取代手動值，確認 `swift test` 通過
+- [x] 3.1 實作 `Packages/GlucoseCore/Sources/GlucoseCore/CurrentGlucoseResolver.swift`：比較 Health 最新讀數與手動輸入取較新者、新鮮度（門檻預設 15 分鐘）、是否應詢問（同一筆最新資料選「稍後」後不再問）、手動輸入範圍 40–400 mg/dL 驗證與趨勢列舉
+- [x] 3.2 撰寫 `Tests/GlucoseCoreTests/CurrentGlucoseResolverTests.swift`：6 分鐘前為新且不詢問、47 分鐘前為過舊且詢問、稍後後不再詢問、新讀數出現後重新可詢問、手動 20 mg/dL 被拒、Health 出現較新讀數時取代手動值，確認 `swift test` 通過
 
 ## 4. Apple Health 讀取（glucose-source）
 
