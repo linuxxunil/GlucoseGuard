@@ -1,0 +1,45 @@
+schema: spec-driven
+
+context: |
+  Language: zh-TW
+  All artifacts must be written in zh-TW.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  專案：GlucoseGuard（App 顯示名稱「守護血糖」）— 個人用 iOS App，使用者為第一型糖尿病患者，
+  配戴安耐糖 CGM（每 3 分鐘一筆，寫入 Apple Health）。目標是有效管理血糖：
+  以「餐」為單位紀錄與分析，並考量月經週期、氣溫等情境因素。
+  技術：Swift 5.9+、SwiftUI、Swift Charts、HealthKit、iOS 17+、Observation。
+  專案以 XcodeGen（project.yml）產生 Xcode 專案。
+  核心分析邏輯放在本地 Swift Package `Packages/GlucoseCore`，只依賴 Foundation，
+  可在 macOS／Linux 用 `swift test` 測試；HealthKit、網路、UI 只存在於 App 目標。
+  氣溫資料來源：Open-Meteo（免金鑰）。
+  血糖內部一律以 mg/dL 儲存，顯示時可切換 mmol/L。
+  安全原則：App 只提供描述性的歷史分析，不得輸出「應該打幾單位」的處方式建議；
+  所有劑量相關畫面必須提示與醫療團隊討論。
+
+rules:
+  tasks:
+    - 每個任務標明對應的檔案路徑
+    - 核心分析邏輯的任務必須附帶單元測試任務
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
