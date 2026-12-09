@@ -24,6 +24,8 @@ final class ProbeModel {
         static let shortcut = "cgm.shortcut"
         static let notUpdatedCount = "cgm.notUpdatedCount"
         static let updatedCount = "cgm.updatedCount"
+        static let unit = "settings.unit"
+        static let freshness = "settings.freshnessMinutes"
     }
 
     private(set) var readings: [GlucoseReading] = []
@@ -44,7 +46,12 @@ final class ProbeModel {
     var cgmScheme: String { didSet { UserDefaults.standard.set(cgmScheme, forKey: Key.scheme) } }
     var shortcutName: String { didSet { UserDefaults.standard.set(shortcutName, forKey: Key.shortcut) } }
 
-    private let resolver = CurrentGlucoseResolver()
+    var unit: GlucoseUnit { didSet { UserDefaults.standard.set(unit.rawValue, forKey: Key.unit) } }
+    var freshnessMinutes: Double { didSet { UserDefaults.standard.set(freshnessMinutes, forKey: Key.freshness) } }
+    let targets = GlucoseTargets.standard
+    private(set) var isDemo = false
+
+    private var resolver: CurrentGlucoseResolver { CurrentGlucoseResolver(freshnessMinutes: freshnessMinutes) }
     private let health = GlucoseHealthStore()
     private let log = LatencyLog()
     private var observing: Task<Void, Never>?
@@ -53,6 +60,9 @@ final class ProbeModel {
         let d = UserDefaults.standard
         cgmScheme = d.string(forKey: Key.scheme) ?? ""
         shortcutName = d.string(forKey: Key.shortcut) ?? CGMAppLauncher.defaultShortcutName
+        unit = GlucoseUnit(rawValue: d.string(forKey: Key.unit) ?? "") ?? .mgdl
+        let savedFreshness = d.double(forKey: Key.freshness)
+        freshnessMinutes = savedFreshness > 0 ? savedFreshness : CurrentGlucoseResolver.defaultFreshnessMinutes
         cgmUpdatedCount = d.integer(forKey: Key.updatedCount)
         cgmNotUpdatedCount = d.integer(forKey: Key.notUpdatedCount)
         if let data = d.data(forKey: Key.manualEntry) {
@@ -63,6 +73,18 @@ final class ProbeModel {
     var latest: GlucoseReading? { readings.last }
     var diagnostics: [SourceDiagnostics] { ReadingDiagnostics.bySource(readings) }
     var latencySummary: LatencySummary { LatencyStats.summary(of: latencyRecords, now: .now) }
+
+    func diagnosticsText(now: Date = .now) -> String {
+        DiagnosticsSummary.text(
+            sources: diagnostics,
+            latencyRecords: latencyRecords,
+            cgmAppUpdated: cgmUpdatedCount,
+            cgmAppNotUpdated: cgmNotUpdatedCount,
+            windowDays: Self.windowDays,
+            freshnessMinutes: freshnessMinutes,
+            now: now
+        )
+    }
 
     func current(now: Date) -> CurrentGlucose? {
         resolver.resolve(latestHealth: latest, manual: manualEntry, now: now)
@@ -82,7 +104,7 @@ final class ProbeModel {
     }
 
     func start() async {
-        guard !isRunning else { return }
+        guard !isRunning, !isDemo else { return }
         guard health.isAvailable else {
             isUnavailable = true
             return
@@ -114,6 +136,16 @@ final class ProbeModel {
     }
 
     /// Call when the app leaves the foreground. The next `start()` catches up from the saved anchor.
+    /// Pull-to-refresh: reload the window from Health.
+    func refresh() async {
+        guard !isDemo, health.isAvailable else { return }
+        do {
+            readings = try await health.loadRecent(days: Self.windowDays)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     func stop() {
         observing?.cancel()
         observing = nil
@@ -152,6 +184,36 @@ final class ProbeModel {
         }
         refreshMessage = nil
     }
+
+    #if DEBUG
+    /// Replaces Health data with 3 days of synthetic 3-minute readings (with one 2-hour gap),
+    /// so the screens can be checked in the simulator, which has no real glucose data.
+    func useDemoData() {
+        stop()
+        isDemo = true
+        errorMessage = nil
+        let now = Date()
+        let start = now.addingTimeInterval(-3 * 86_400)
+        var out: [GlucoseReading] = []
+        var t = start
+        var i = 0
+        while t <= now {
+            let hours = t.timeIntervalSince(start) / 3600
+            let inGap = hours > 40 && hours < 42
+            if !inGap {
+                let wave = 130 + 55 * sin(hours / 24 * 2 * .pi * 3) + 15 * sin(hours * 1.7)
+                out.append(GlucoseReading(date: t, mgdl: max(45, wave), source: "示範"))
+            }
+            i += 1
+            t = start.addingTimeInterval(Double(i) * 180)
+        }
+        readings = out
+        latencyRecords = [
+            LatencyRecord(readingDate: now.addingTimeInterval(-300), firstSeen: now.addingTimeInterval(-240), mode: .foreground),
+            LatencyRecord(readingDate: now.addingTimeInterval(-3600), firstSeen: now.addingTimeInterval(-3000), mode: .returnedToForeground),
+        ]
+    }
+    #endif
 
     // MARK: - Private
 
