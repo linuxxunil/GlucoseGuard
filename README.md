@@ -1,4 +1,4 @@
-# 守護血糖（GlucoseGuard）
+# 糖心・食刻（GlucoseGuard）
 
 個人用 iOS App，從 Apple 健康讀取安耐糖（CGM）的血糖資料，目標是協助有效管理血糖。
 

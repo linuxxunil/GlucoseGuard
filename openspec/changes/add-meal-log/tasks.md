@@ -2,7 +2,7 @@
 
 ## 1. 安全原則修訂
 
-- [ ] 1.1 修訂 `openspec/config.yaml` 的安全原則：由「不得輸出應該打幾單位」改為「可以建議劑量，但必須附依據與信心、受硬性防護限制、由使用者確認、不自動施打，並提示與醫療團隊討論」；`context` 中「以餐為單位」的描述保留。驗證：`openspec validate add-meal-log --strict` 仍通過，且 config 內不再有舊的禁止句
+- [ ] 1.1 修訂 `openspec/config.yaml` 的安全原則：由「不得輸出應該打幾單位」改為「可以建議劑量，但必須附依據與信心、受硬性防護限制、由使用者確認、不自動施打，並提示與醫療團隊討論」；`context` 中「以餐為單位」的描述保留；同時把 `context` 的 App 顯示名稱由「守護血糖」改為「糖心」（副標題「食刻」）。驗證：`openspec validate add-meal-log --strict` 仍通過，且 config 內不再有舊的禁止句
 
 ## 2. 核心資料模型（meal-record、insulin-settings）
 

@@ -13,7 +13,7 @@ public enum DiagnosticsSummary {
         now: Date
     ) -> String {
         var lines: [String] = []
-        lines.append("守護血糖 診斷摘要")
+        lines.append("糖心 診斷摘要")
         lines.append("分析期間：最近 \(windowDays) 天；新鮮度門檻：\(fmt(freshnessMinutes, 0)) 分鐘")
         lines.append("")
 

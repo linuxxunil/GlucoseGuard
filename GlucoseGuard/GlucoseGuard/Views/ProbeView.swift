@@ -37,7 +37,7 @@ struct ProbeView: View {
                     noDataSection
                 }
             }
-            .navigationTitle("守護血糖")
+            .navigationTitle("糖心")
             .refreshable { await model.refresh() }
         }
         .task { await handleForeground() }
@@ -87,7 +87,7 @@ struct ProbeView: View {
         Section("沒有讀到血糖資料") {
             VStack(alignment: .leading, spacing: 8) {
                 Text("可能的原因：")
-                Text("1. 還沒允許讀取：到「設定 → 健康 → 資料取用權限與裝置 → 守護血糖」，開啟「血糖」。iOS 不會告訴 App 讀取是否被拒絕，所以只會看起來像沒有資料。")
+                Text("1. 還沒允許讀取：到「設定 → 健康 → 資料取用權限與裝置 → 糖心」，開啟「血糖」。iOS 不會告訴 App 讀取是否被拒絕，所以只會看起來像沒有資料。")
                 Text("2. 安耐糖沒有同步到「健康」：打開安耐糖 App，確認已開啟同步到 Apple 健康，再回到這裡下拉重新整理。")
                 Text("3. 「健康」App → 瀏覽 → 血糖 → 顯示所有資料，確認裡面真的有最近的讀數。")
             }
