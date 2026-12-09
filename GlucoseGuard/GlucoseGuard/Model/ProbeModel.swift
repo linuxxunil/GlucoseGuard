@@ -2,12 +2,29 @@ import Foundation
 import Observation
 import GlucoseCore
 
-/// App state for the probe: readings from Health plus latency records.
+/// What the screen should do after the app comes to the foreground.
+enum ForegroundAction {
+    case none
+    /// The latest reading is stale: ask whether to open the CGM app or type a value.
+    case promptStale
+    /// Opening the CGM app did not make Health fresh: ask for a manual value.
+    case promptManualAfterRefresh
+}
+
+/// App state for the probe: readings from Health, latency records, current glucose.
 /// Runs the Health stream while the app is in the foreground.
 @MainActor
 @Observable
 final class ProbeModel {
     static let windowDays = 30
+
+    private enum Key {
+        static let manualEntry = "manual.entry.v1"
+        static let scheme = "cgm.scheme"
+        static let shortcut = "cgm.shortcut"
+        static let notUpdatedCount = "cgm.notUpdatedCount"
+        static let updatedCount = "cgm.updatedCount"
+    }
 
     private(set) var readings: [GlucoseReading] = []
     private(set) var latencyRecords: [LatencyRecord] = []
@@ -16,17 +33,54 @@ final class ProbeModel {
     private(set) var errorMessage: String?
     private(set) var lastBatchSummary: String?
 
+    private(set) var manualEntry: ManualGlucoseEntry?
+    /// Date of the value the user postponed ("later"). In memory only, so a new launch asks again.
+    private(set) var dismissedForDate: Date?
+    private(set) var waitingForCGMApp = false
+    private(set) var refreshMessage: String?
+    private(set) var cgmUpdatedCount: Int
+    private(set) var cgmNotUpdatedCount: Int
+
+    var cgmScheme: String { didSet { UserDefaults.standard.set(cgmScheme, forKey: Key.scheme) } }
+    var shortcutName: String { didSet { UserDefaults.standard.set(shortcutName, forKey: Key.shortcut) } }
+
+    private let resolver = CurrentGlucoseResolver()
     private let health = GlucoseHealthStore()
     private let log = LatencyLog()
     private var observing: Task<Void, Never>?
 
+    init() {
+        let d = UserDefaults.standard
+        cgmScheme = d.string(forKey: Key.scheme) ?? ""
+        shortcutName = d.string(forKey: Key.shortcut) ?? CGMAppLauncher.defaultShortcutName
+        cgmUpdatedCount = d.integer(forKey: Key.updatedCount)
+        cgmNotUpdatedCount = d.integer(forKey: Key.notUpdatedCount)
+        if let data = d.data(forKey: Key.manualEntry) {
+            manualEntry = try? JSONDecoder().decode(ManualGlucoseEntry.self, from: data)
+        }
+    }
+
     var latest: GlucoseReading? { readings.last }
-
     var diagnostics: [SourceDiagnostics] { ReadingDiagnostics.bySource(readings) }
-
     var latencySummary: LatencySummary { LatencyStats.summary(of: latencyRecords, now: .now) }
 
-    /// Call when the app becomes active. Safe to call repeatedly.
+    func current(now: Date) -> CurrentGlucose? {
+        resolver.resolve(latestHealth: latest, manual: manualEntry, now: now)
+    }
+
+    // MARK: - Lifecycle
+
+    /// Call when the app becomes active. Starts the Health stream, finishes a pending
+    /// "open the CGM app" round trip, and says whether to ask the user something.
+    func onForeground() async -> ForegroundAction {
+        await start()
+        if waitingForCGMApp {
+            return await finishCGMRefresh() ? .none : .promptManualAfterRefresh
+        }
+        return resolver.shouldPrompt(current: current(now: .now), dismissedForDate: dismissedForDate)
+            ? .promptStale : .none
+    }
+
     func start() async {
         guard !isRunning else { return }
         guard health.isAvailable else {
@@ -66,11 +120,68 @@ final class ProbeModel {
         isRunning = false
     }
 
+    // MARK: - Current glucose actions
+
+    func postponePrompt(for current: CurrentGlucose) {
+        dismissedForDate = current.date
+    }
+
+    /// Opens the CGM app. Returns false if neither the URL scheme nor the shortcut could be opened.
+    func openCGMApp() async -> Bool {
+        refreshMessage = nil
+        guard await CGMAppLauncher.openCGMApp(scheme: cgmScheme, shortcutName: shortcutName) != nil else {
+            refreshMessage = "無法打開安耐糖：請在設定填入它的 URL Scheme，或建立名為「\(shortcutName)」的捷徑。"
+            return false
+        }
+        waitingForCGMApp = true
+        return true
+    }
+
+    /// Tests one launch method from the settings screen.
+    func testLaunch(_ method: CGMAppLauncher.Method) async -> Bool {
+        switch method {
+        case .urlScheme: return await CGMAppLauncher.open(CGMAppLauncher.schemeURL(cgmScheme))
+        case .shortcut: return await CGMAppLauncher.open(CGMAppLauncher.shortcutURL(shortcutName))
+        }
+    }
+
+    func saveManual(_ entry: ManualGlucoseEntry) {
+        manualEntry = entry
+        if let data = try? JSONEncoder().encode(entry) {
+            UserDefaults.standard.set(data, forKey: Key.manualEntry)
+        }
+        refreshMessage = nil
+    }
+
+    // MARK: - Private
+
+    /// After the user returns from the CGM app, give Health up to ~20 s to receive a fresh reading.
+    /// Returns true if it did.
+    private func finishCGMRefresh() async -> Bool {
+        waitingForCGMApp = false
+        var outcome = CGMRefreshOutcome.notUpdated
+        for attempt in 0..<10 {
+            outcome = resolver.outcomeAfterOpeningCGMApp(latestHealth: latest, now: .now)
+            if outcome == .updated { break }
+            if attempt < 9 { try? await Task.sleep(for: .seconds(2)) }
+        }
+        let d = UserDefaults.standard
+        if outcome == .updated {
+            cgmUpdatedCount += 1
+            d.set(cgmUpdatedCount, forKey: Key.updatedCount)
+            refreshMessage = nil
+            return true
+        }
+        cgmNotUpdatedCount += 1
+        d.set(cgmNotUpdatedCount, forKey: Key.notUpdatedCount)
+        refreshMessage = "安耐糖沒有立即同步到「健康」，請手動輸入目前血糖。"
+        return false
+    }
+
     private func handle(_ batch: HealthBatch) {
         lastBatchSummary = "\(batch.mode.displayName)：\(batch.readings.count) 筆"
         guard !batch.readings.isEmpty else { return }
 
-        // Merge without duplicates; the initial window was already loaded for display.
         let known = Set(readings)
         let added = batch.readings.filter { !known.contains($0) }
         if !added.isEmpty {

@@ -6,6 +6,10 @@ import GlucoseCore
 struct ContentView: View {
     @State private var model = ProbeModel()
     @Environment(\.scenePhase) private var scenePhase
+    @State private var showStalePrompt = false
+    @State private var showManual = false
+    @State private var showSettings = false
+    @State private var manualNotice: String?
 
     var body: some View {
         NavigationStack {
@@ -15,6 +19,26 @@ struct ContentView: View {
                 }
                 if let message = model.errorMessage {
                     Section("錯誤") { Text(message).foregroundStyle(.red) }
+                }
+
+                Section("目前血糖") {
+                    TimelineView(.periodic(from: .now, by: 20)) { context in
+                        if let c = model.current(now: context.date) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("\(GlucoseUnit.mgdl.format(c.mgdl)) mg/dL \(c.trend?.arrow ?? "")")
+                                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                                    .foregroundStyle(c.isFresh ? Color.primary : Color.orange)
+                                Text("\(Int(c.minutesAgo)) 分鐘前・\(c.source.displayName)\(c.isFresh ? "" : "・資料過舊")")
+                                    .font(.footnote)
+                                    .foregroundStyle(c.isFresh ? Color.secondary : Color.orange)
+                            }
+                        }
+                    }
+                    if let message = model.refreshMessage {
+                        Text(message).font(.footnote).foregroundStyle(.orange)
+                    }
+                    Button("打開安耐糖更新") { Task { _ = await model.openCGMApp() } }
+                    Button("手動輸入目前血糖") { manualNotice = nil; showManual = true }
                 }
 
                 Section("最新血糖") {
@@ -53,14 +77,47 @@ struct ContentView: View {
                 }
             }
             .navigationTitle("守護血糖")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showSettings = true } label: { Image(systemName: "gearshape") }
+                }
+            }
         }
-        .task { await model.start() }
+        .task { await handleForeground() }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
-            case .active: Task { await model.start() }
+            case .active: Task { await handleForeground() }
             case .background: model.stop()
             default: break
             }
+        }
+        .confirmationDialog(staleTitle, isPresented: $showStalePrompt, titleVisibility: .visible) {
+            Button("打開安耐糖更新") { Task { _ = await model.openCGMApp() } }
+            Button("手動輸入") { manualNotice = nil; showManual = true }
+            Button("稍後", role: .cancel) {
+                if let c = model.current(now: .now) { model.postponePrompt(for: c) }
+            }
+        }
+        .sheet(isPresented: $showManual) {
+            ManualGlucoseView(unit: .mgdl, notice: manualNotice) { model.saveManual($0) }
+        }
+        .sheet(isPresented: $showSettings) { LauncherSettingsView(model: model) }
+    }
+}
+
+extension ContentView {
+    private var staleTitle: String {
+        guard let c = model.current(now: .now) else { return "血糖資料過舊" }
+        return "最新血糖是 \(Int(c.minutesAgo)) 分鐘前的數值"
+    }
+
+    private func handleForeground() async {
+        switch await model.onForeground() {
+        case .none: break
+        case .promptStale: showStalePrompt = true
+        case .promptManualAfterRefresh:
+            manualNotice = model.refreshMessage
+            showManual = true
         }
     }
 }
