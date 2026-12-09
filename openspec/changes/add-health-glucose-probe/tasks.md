@@ -23,13 +23,13 @@
 ## 4. Apple Health 讀取（glucose-source）
 
 - [x] 4.1 實作 `GlucoseGuard/GlucoseGuard/Services/GlucoseHealthStore.swift`：可用性檢查、只請求血糖讀取、anchored query 首次載入 30 天（mg/dL、保留來源名稱）、保存 anchor
-- [ ] 4.2 在 `GlucoseHealthStore.swift` 加入 observer query；若 entitlement 含 Background Delivery 才呼叫 `enableBackgroundDelivery(.immediate)`，新樣本依取得方式（前景、背景通知、回到前景）寫入延遲紀錄 `GlucoseGuard/GlucoseGuard/Services/LatencyLog.swift`（JSON 於 Application Support，保留 14 天）；在實機確認 App 開著時新讀數會自動出現
+- [x] 4.2 在 `GlucoseHealthStore.swift` 加入 observer query；若 entitlement 含 Background Delivery 才呼叫 `enableBackgroundDelivery(.immediate)`，新樣本依取得方式（前景、背景通知、回到前景）寫入延遲紀錄 `GlucoseGuard/GlucoseGuard/Services/LatencyLog.swift`（JSON 於 Application Support，保留 14 天）；在實機確認 App 開著時新讀數會自動出現
 
 ## 5. 打開安耐糖與手動輸入（current-glucose）
 
 - [ ] 5.1 實作 `GlucoseGuard/GlucoseGuard/Services/CGMAppLauncher.swift`：自訂 URL Scheme（`canOpenURL` 檢查）與捷徑 `shortcuts://run-shortcut?name=` 兩種方式、可用性狀態、測試動作
 - [x] 5.2 實作切回偵測：在 `GlucoseGuard/GlucoseGuard/Model/ProbeModel.swift` 監聽 scenePhase，「等待安耐糖更新」時回到前景自動重讀；仍過舊時顯示「安耐糖沒有立即同步到健康」並記錄一次未觸發更新；在實機分別測試兩種打開方式
-- [ ] 5.3 實作 `GlucoseGuard/GlucoseGuard/Views/ManualGlucoseView.swift`：數值（依單位）與五種趨勢、範圍驗證與低血糖提示、只存在 UserDefaults 不寫入 Health
+- [x] 5.3 實作 `GlucoseGuard/GlucoseGuard/Views/ManualGlucoseView.swift`：數值（依單位）與五種趨勢、範圍驗證與低血糖提示、只存在 UserDefaults 不寫入 Health
 
 ## 6. 畫面
 
