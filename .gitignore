@@ -1,5 +1,4 @@
-# Xcode / XcodeGen
-*.xcodeproj
+# Xcode (the .xcodeproj itself is versioned)
 *.xcworkspace
 xcuserdata/
 DerivedData/

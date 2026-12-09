@@ -31,7 +31,7 @@
 
 ## Impact
 
-- 新增程式碼：`project.yml`（XcodeGen）、`App/`（SwiftUI App 目標）、`Packages/GlucoseCore/`（純 Foundation 的分析套件與單元測試）。
+- 新增程式碼：Xcode 專案 GlucoseGuard（SwiftUI App 目標）、`Packages/GlucoseCore/`（純 Foundation 的分析套件與單元測試）。
 - 依賴：HealthKit、CoreLocation、Swift Charts（系統框架）；Open-Meteo HTTP API（免金鑰，需網路）。
 - 權限：HealthKit 讀寫、位置（使用期間）；需 HealthKit entitlement 與 Info.plist 用途說明。
 - 隱私：健康資料只留在裝置上；對外只傳送經緯度（四捨五入至小數兩位）給 Open-Meteo 以查詢氣溫。

@@ -2,9 +2,9 @@
 
 ## 1. 專案骨架
 
-- [ ] 1.1 建立 `project.yml`（XcodeGen：iOS 17 App 目標 GlucoseGuard（顯示名稱「守護血糖」）、本地套件 `Packages/GlucoseCore`、HealthKit entitlement `App/GlucoseGuard.entitlements`、Info.plist 的 `NSHealthShareUsageDescription`／`NSHealthUpdateUsageDescription`／`NSLocationWhenInUseUsageDescription`），並確認 `xcodegen generate` 產生可開啟的專案
+- [ ] 1.1 在既有 Xcode 專案 GlucoseGuard 加入 `NSHealthUpdateUsageDescription`／`NSLocationWhenInUseUsageDescription`，並確認可編譯
 - [ ] 1.2 建立 `Packages/GlucoseCore/Package.swift`（library ＋ test target，只依賴 Foundation），並確認 `swift build` 成功
-- [ ] 1.3 新增 `.gitignore`（排除 `*.xcodeproj`、`.build/`、`DerivedData/`），確認 `git status` 不出現產生檔
+- [ ] 1.3 （已由 add-health-glucose-probe 完成 `.gitignore`）
 
 ## 2. 核心模型與週期階段（cycle-phases）
 
@@ -46,7 +46,7 @@
 
 ## 7. 文件與整合驗證
 
-- [ ] 7.1 撰寫 `README.md`（繁中）：功能、安裝步驟（xcodegen、Team 設定、實機）、資料與隱私、分析方法與限制、`swift test` 指令，並確認指令可照做
+- [ ] 7.1 撰寫 `README.md`（繁中）：功能、安裝步驟（Xcode、Team 設定、實機）、資料與隱私、分析方法與限制、`swift test` 指令，並確認指令可照做
 - [ ] 7.2 在 Mac 上以 Xcode 建置 App、在模擬器以示範資料走過四個分頁，並在實機確認讀到血糖儀寫入 Health 的資料（需使用者在自己的 Mac／iPhone 上進行）
 
 ## Workflow follow-up

@@ -9,7 +9,9 @@ context: |
   配戴安耐糖 CGM（每 3 分鐘一筆，寫入 Apple Health）。目標是有效管理血糖：
   以「餐」為單位紀錄與分析，並考量月經週期、氣溫等情境因素。
   技術：Swift 5.9+、SwiftUI、Swift Charts、HealthKit、iOS 17+、Observation。
-  專案以 XcodeGen（project.yml）產生 Xcode 專案。
+  Xcode 專案（Xcode 27）由使用者在 Xcode 建立並納入版控，使用同步資料夾，
+  新增的 .swift 檔不需修改專案檔；App 程式碼位於 `GlucoseGuard/GlucoseGuard/`。
+  不使用 XcodeGen 等第三方專案產生工具。
   核心分析邏輯放在本地 Swift Package `Packages/GlucoseCore`，只依賴 Foundation，
   可在 macOS／Linux 用 `swift test` 測試；HealthKit、網路、UI 只存在於 App 目標。
   氣溫資料來源：Open-Meteo（免金鑰）。

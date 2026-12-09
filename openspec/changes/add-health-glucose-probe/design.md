@@ -44,7 +44,12 @@
 ### 5. 手動輸入只存在 App 內
 - 以 UserDefaults 保存最近一筆手動輸入（數值、趨勢、時間）。不寫入 Health，避免和 CGM 曲線混在一起，影響之後的餐後分析。
 
-### 6. 畫面
+### 6. 專案結構：只用 Xcode，不用 XcodeGen
+- 使用者在 Xcode 27 建立專案並納入版控；App 程式碼放在 `GlucoseGuard/GlucoseGuard/`，利用 Xcode 的同步資料夾，雲端新增的 `.swift` 檔不需修改專案檔。
+- 專案設定（能力、Info 鍵值、套件連結）由使用者依步驟在 Xcode 操作，避免手動編輯 `project.pbxproj`。
+- 替代方案：XcodeGen 以 `project.yml` 產生專案 → 設定可由雲端修改，但需要安裝第三方工具；對單人、設定很少變動的專案效益不大。
+
+### 7. 畫面
 - 單一主畫面：目前血糖卡（數值、趨勢、時間、來源、新鮮度）、30 天每日筆數與缺口清單、延遲統計、24 小時曲線（Swift Charts）。
 - 設定頁：打開安耐糖的方式與測試、新鮮度門檻（預設 15 分鐘）、匯出診斷摘要（純文字，可貼給開發者，不含原始讀數）。
 
@@ -57,7 +62,7 @@
 
 ## Migration Plan
 
-新功能，無遷移。安裝：`brew install xcodegen` → `xcodegen generate` → Xcode 設定 Team → 安裝到配戴安耐糖的 iPhone。探測完成後，把延遲與完整性結論寫回後續變更的 design.md。
+新功能，無遷移。安裝：`git pull` → 用 Xcode 開啟 `GlucoseGuard/GlucoseGuard.xcodeproj` → 設定 Team → 安裝到配戴安耐糖的 iPhone。探測完成後，把延遲與完整性結論寫回後續變更的 design.md。
 
 ## Open Questions
 

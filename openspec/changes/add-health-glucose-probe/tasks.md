@@ -2,9 +2,10 @@
 
 ## 1. 專案骨架
 
-- [ ] 1.1 建立 `project.yml`（XcodeGen：iOS 17 App 目標 GlucoseGuard（主畫面顯示名稱「守護血糖」，探測版即為正式 App 的第一版）、本地套件 `Packages/GlucoseCore`、`App/GlucoseGuard.entitlements` 含 HealthKit 與 `com.apple.developer.healthkit.background-delivery`、Info.plist 的 `NSHealthShareUsageDescription`、`LSApplicationQueriesSchemes` 含 `shortcuts`），並確認 `xcodegen generate` 產生可開啟的專案
+- [ ] 1.1 由使用者在 Xcode 建立 iOS App 專案 `GlucoseGuard/GlucoseGuard.xcodeproj`（SwiftUI、iOS 17 以上、顯示名稱「守護血糖」、Personal Team），開啟 HealthKit 能力（含 Background Delivery），在 Info 加入 `NSHealthShareUsageDescription` 與 `LSApplicationQueriesSchemes`（含 `shortcuts`），推送到 GitHub；確認 `xcodebuild -scheme GlucoseGuard -destination 'generic/platform=iOS Simulator' build` 成功。探測版即為正式 App 的第一版
 - [ ] 1.2 確認 `Packages/GlucoseCore/Package.swift` 可用 `swift build` 建置；將先前草擬但本變更用不到的 `CycleAnalyzer.swift`、`GlucoseAnalyzer.swift` 移出建置範圍（移到 `Packages/GlucoseCore/Drafts/`），確認 `swift build` 成功
-- [ ] 1.3 新增 `.gitignore`（`*.xcodeproj`、`.build/`、`DerivedData/`），確認 `git status` 不出現產生檔
+- [ ] 1.3 由使用者在 Xcode 把本地套件 `Packages/GlucoseCore` 加入 GlucoseGuard 目標（File → Add Package Dependencies → Add Local），確認 App 中 `import GlucoseCore` 可編譯
+- [ ] 1.4 確認 `.gitignore` 排除 `xcuserdata/`、`.build/`、`DerivedData/` 但保留 `.xcodeproj`，且 `git status` 不出現個人設定檔
 
 ## 2. 讀數診斷（glucose-source）
 
@@ -21,24 +22,24 @@
 
 ## 4. Apple Health 讀取（glucose-source）
 
-- [ ] 4.1 實作 `App/Services/GlucoseHealthStore.swift`：可用性檢查、只請求血糖讀取、anchored query 首次載入 30 天（mg/dL、保留來源名稱）、保存 anchor
-- [ ] 4.2 在 `GlucoseHealthStore.swift` 加入 observer query 與 `enableBackgroundDelivery(.immediate)`，新樣本依取得方式（前景、背景通知、回到前景）寫入延遲紀錄 `App/Services/LatencyLog.swift`（JSON 於 Application Support，保留 14 天）；在實機確認 App 開著時新讀數會自動出現
+- [ ] 4.1 實作 `GlucoseGuard/GlucoseGuard/Services/GlucoseHealthStore.swift`：可用性檢查、只請求血糖讀取、anchored query 首次載入 30 天（mg/dL、保留來源名稱）、保存 anchor
+- [ ] 4.2 在 `GlucoseHealthStore.swift` 加入 observer query 與 `enableBackgroundDelivery(.immediate)`，新樣本依取得方式（前景、背景通知、回到前景）寫入延遲紀錄 `GlucoseGuard/GlucoseGuard/Services/LatencyLog.swift`（JSON 於 Application Support，保留 14 天）；在實機確認 App 開著時新讀數會自動出現
 
 ## 5. 打開安耐糖與手動輸入（current-glucose）
 
-- [ ] 5.1 實作 `App/Services/CGMAppLauncher.swift`：自訂 URL Scheme（`canOpenURL` 檢查）與捷徑 `shortcuts://run-shortcut?name=` 兩種方式、可用性狀態、測試動作
-- [ ] 5.2 實作切回偵測：在 `App/Model/ProbeModel.swift` 監聽 scenePhase，「等待安耐糖更新」時回到前景自動重讀；仍過舊時顯示「安耐糖沒有立即同步到健康」並記錄一次未觸發更新；在實機分別測試兩種打開方式
-- [ ] 5.3 實作 `App/Views/ManualGlucoseView.swift`：數值（依單位）與五種趨勢、範圍驗證與低血糖提示、只存在 UserDefaults 不寫入 Health
+- [ ] 5.1 實作 `GlucoseGuard/GlucoseGuard/Services/CGMAppLauncher.swift`：自訂 URL Scheme（`canOpenURL` 檢查）與捷徑 `shortcuts://run-shortcut?name=` 兩種方式、可用性狀態、測試動作
+- [ ] 5.2 實作切回偵測：在 `GlucoseGuard/GlucoseGuard/Model/ProbeModel.swift` 監聽 scenePhase，「等待安耐糖更新」時回到前景自動重讀；仍過舊時顯示「安耐糖沒有立即同步到健康」並記錄一次未觸發更新；在實機分別測試兩種打開方式
+- [ ] 5.3 實作 `GlucoseGuard/GlucoseGuard/Views/ManualGlucoseView.swift`：數值（依單位）與五種趨勢、範圍驗證與低血糖提示、只存在 UserDefaults 不寫入 Health
 
 ## 6. 畫面
 
-- [ ] 6.1 實作 `App/GlucoseGuardApp.swift` 與 `App/Views/ProbeView.swift`：目前血糖卡（數值、趨勢、時間、來源、新鮮度）、過舊時的詢問（打開安耐糖／手動輸入／稍後）、24 小時曲線、無資料時的原因與檢查步驟、不支援 Health 時的說明；在模擬器以 DEBUG 示範資料確認版面
-- [ ] 6.2 實作 `App/Views/DiagnosticsView.swift`：依來源的 30 天每日筆數與缺口清單、延遲統計（中位數、P90、樣本數、取得方式）、「打開安耐糖未觸發更新」次數
-- [ ] 6.3 實作 `App/Views/ProbeSettingsView.swift`：URL Scheme 欄位與測試、捷徑名稱與測試、新鮮度門檻、單位、匯出診斷摘要（純文字、不含原始讀數）
+- [ ] 6.1 實作 `GlucoseGuard/GlucoseGuard/GlucoseGuardApp.swift` 與 `GlucoseGuard/GlucoseGuard/Views/ProbeView.swift`：目前血糖卡（數值、趨勢、時間、來源、新鮮度）、過舊時的詢問（打開安耐糖／手動輸入／稍後）、24 小時曲線、無資料時的原因與檢查步驟、不支援 Health 時的說明；在模擬器以 DEBUG 示範資料確認版面
+- [ ] 6.2 實作 `GlucoseGuard/GlucoseGuard/Views/DiagnosticsView.swift`：依來源的 30 天每日筆數與缺口清單、延遲統計（中位數、P90、樣本數、取得方式）、「打開安耐糖未觸發更新」次數
+- [ ] 6.3 實作 `GlucoseGuard/GlucoseGuard/Views/ProbeSettingsView.swift`：URL Scheme 欄位與測試、捷徑名稱與測試、新鮮度門檻、單位、匯出診斷摘要（純文字、不含原始讀數）
 
 ## 7. 文件與實機驗證
 
-- [ ] 7.1 撰寫 `README.md`（繁中）：安裝步驟（xcodegen、Team、實機）、建立「打開安耐糖」捷徑的步驟、探測要觀察的項目、`swift test` 指令，並確認步驟可照做
+- [ ] 7.1 撰寫 `README.md`（繁中）：安裝步驟（Xcode 開啟專案、Team、實機、開發者模式）、建立「打開安耐糖」捷徑的步驟、探測要觀察的項目、`swift test` 指令，並確認步驟可照做
 - [ ] 7.2 由使用者在配戴安耐糖的 iPhone 上執行至少 3 天，匯出診斷摘要，並把結論（完整性、延遲中位數與 P90、打開安耐糖是否觸發同步、可用的打開方式）寫入 `openspec/changes/add-health-glucose-probe/findings.md`
 
 ## Workflow follow-up

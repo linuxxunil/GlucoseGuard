@@ -25,7 +25,7 @@
 
 ## Impact
 
-- 新增程式碼：`project.yml`（XcodeGen）、`App/`（SwiftUI）、`Packages/GlucoseCore/` 中與讀數診斷、新鮮度判斷相關的純邏輯與單元測試。先前草擬的 `Models.swift` 可重用其中的血糖讀數與單位換算。
+- 新增程式碼：Xcode 專案 `GlucoseGuard/GlucoseGuard.xcodeproj` 與 App 程式碼 `GlucoseGuard/GlucoseGuard/`（SwiftUI）、`Packages/GlucoseCore/` 中與讀數診斷、新鮮度判斷相關的純邏輯與單元測試。先前草擬的 `Models.swift` 可重用其中的血糖讀數與單位換算。
 - 權限：HealthKit 只讀血糖；Info.plist 需 `LSApplicationQueriesSchemes`（若找到安耐糖的 URL Scheme）。
 - 不使用網路、不涉及胰島素、碳水、月經、氣溫，這些留給後續變更。
 - 需要使用者有 Mac 與 Xcode，並安裝到配戴安耐糖的 iPhone 上實測。

@@ -29,9 +29,8 @@
 - `App/`：HealthKit、CoreLocation、Open-Meteo、SwiftUI 畫面，把 HealthKit 樣本轉換成 Core 的模型。
 - 替代方案：全部放在 App 內 → 無法在 Linux／CI 以 `swift test` 測試，且 HealthKit 型別會滲入分析邏輯。
 
-### 2. 用 XcodeGen 產生專案
-- `project.yml` 是唯一專案設定來源，`.xcodeproj` 不進版控。
-- 替代方案：手寫 `.pbxproj` → 難以審查與合併；Swift Package 直接當 App → 無法設定 HealthKit entitlement 與 Info.plist。
+### 2. 專案結構（已由 add-health-glucose-probe 取代）
+- 改為使用者在 Xcode 建立並納入版控的 `.xcodeproj`，不使用 XcodeGen；詳見 add-health-glucose-probe 的 design.md。
 
 ### 3. 每日彙總（DailySummary）作為分析單位
 - 所有分組、相關性、類似情境都以「天」為單位，避免 CGM 與指尖血糖機讀數密度不同造成權重偏差（CGM 一天 288 筆不會壓過指尖血糖機的日子）。
@@ -71,7 +70,7 @@
 
 ## Migration Plan
 
-新專案，無遷移。安裝步驟：`brew install xcodegen` → `xcodegen generate` → 在 Xcode 設定 Team 後安裝到 iPhone。
+新專案，無遷移。安裝步驟：用 Xcode 開啟專案 → 設定 Team → 安裝到 iPhone。
 
 ## Open Questions
 
