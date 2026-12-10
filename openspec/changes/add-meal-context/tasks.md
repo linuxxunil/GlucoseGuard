@@ -2,8 +2,8 @@
 
 ## 1. 週期階段核心（cycle-phases）
 
-- [ ] 1.1 將 `Packages/GlucoseCore/Drafts/ContextModels.swift` 與 `CycleAnalyzer.swift` 中需要的型別（`CyclePhase`、`TemperatureBand`、`FlowRecord`、`CycleInfo`、`DailyWeather`）與 `CycleAnalyzer` 整理到 `Packages/GlucoseCore/Sources/GlucoseCore/CycleModels.swift` 與 `CycleAnalyzer.swift`，不帶入與現有型別重複的 `GlucoseReading`、`GlucoseTargets`、`GlucoseUnit`、`InsulinDose` 等；撰寫 `Tests/GlucoseCoreTests/CycleAnalyzerTests.swift`：連續出血日為一次月經、兩次月經、只有一次時週期 28 天、相隔 90 天不計入平均、28 天週期各階段日數（月經 1–5、濾泡 6–12、排卵 13–15、黃體 16–28）、目前週期標示預估、紀錄之前與過久未記錄為未知，`swift build` 與 `swift test` 通過
-- [ ] 1.2 實作 `Packages/GlucoseCore/Sources/GlucoseCore/CycleSources.swift`：合併 Health 出血日與手動輸入的月經開始日為 `[FlowRecord]`，同一天去重，手動開始日視為週期開始；撰寫 `Tests/GlucoseCoreTests/CycleSourcesTests.swift`：只有手動、只有 Health、兩者同一天不重複、手動開始日使該日起算新的一次月經，`swift test` 通過
+- [x] 1.1 將 `Packages/GlucoseCore/Drafts/ContextModels.swift` 與 `CycleAnalyzer.swift` 中需要的型別（`CyclePhase`、`TemperatureBand`、`FlowRecord`、`CycleInfo`、`DailyWeather`）與 `CycleAnalyzer` 整理到 `Packages/GlucoseCore/Sources/GlucoseCore/CycleModels.swift` 與 `CycleAnalyzer.swift`，不帶入與現有型別重複的 `GlucoseReading`、`GlucoseTargets`、`GlucoseUnit`、`InsulinDose` 等；撰寫 `Tests/GlucoseCoreTests/CycleAnalyzerTests.swift`：連續出血日為一次月經、兩次月經、只有一次時週期 28 天、相隔 90 天不計入平均、28 天週期各階段日數（月經 1–5、濾泡 6–12、排卵 13–15、黃體 16–28）、目前週期標示預估、紀錄之前與過久未記錄為未知，`swift build` 與 `swift test` 通過
+- [x] 1.2 實作 `Packages/GlucoseCore/Sources/GlucoseCore/CycleSources.swift`：合併 Health 出血日與手動輸入的月經開始日為 `[FlowRecord]`，同一天去重，手動開始日視為週期開始；撰寫 `Tests/GlucoseCoreTests/CycleSourcesTests.swift`：只有手動、只有 Health、兩者同一天不重複、手動開始日使該日起算新的一次月經，`swift test` 通過
 
 ## 2. 氣溫核心（weather-context）
 
