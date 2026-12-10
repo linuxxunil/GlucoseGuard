@@ -128,8 +128,18 @@ struct InsulinSettingsView: View {
 
     private var ratiosSection: some View {
         Section {
+            NavigationLink {
+                RatioEstimateView(model: model)
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("依你的紀錄推算比例")
+                    if model.shouldReviewRatios {
+                        Text("資料已更新，可重新檢視比例估計").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
             ForEach(MealType.allCases, id: \.self) { type in
-                DisclosureGroup(type.displayName) {
+                DisclosureGroup(type.displayName + sourceLabel(type)) {
                     OptionalNumberField(title: "ICR（g / 單位）", value: ratioBinding(type, \.icr), placeholder: "選填")
                     OptionalNumberField(title: "ISF（mg/dL / 單位）", value: ratioBinding(type, \.isf), placeholder: "選填")
                     OptionalNumberField(title: "目標血糖（mg/dL）", value: ratioBinding(type, \.target), placeholder: "選填")
@@ -140,6 +150,16 @@ struct InsulinSettingsView: View {
             Text("你的比例（可留空）")
         } footer: {
             Text("如果你有固定的 ICR 或 ISF 可以填在這裡，建議會優先使用。沒有的話留空就好。")
+        }
+    }
+
+    private func sourceLabel(_ type: MealType) -> String {
+        let ratios = model.settings.ratios(for: type)
+        guard !ratios.isEmpty else { return "" }
+        switch ratios.source {
+        case .user: return ""
+        case .doctor: return "（醫師確認）"
+        case .estimated: return "（資料推算）"
         }
     }
 
@@ -163,6 +183,11 @@ struct InsulinSettingsView: View {
             set: { newValue in
                 var ratios = model.settings.ratios(for: type)
                 ratios[keyPath: keyPath] = newValue
+                // A value typed by hand is no longer a data estimate.
+                if ratios.source == .estimated {
+                    ratios.source = .user
+                    ratios.estimateConfidence = nil
+                }
                 model.settings.setRatios(ratios, for: type)
             })
     }
@@ -173,6 +198,7 @@ struct InsulinSettingsView: View {
             set: { isDoctor in
                 var ratios = model.settings.ratios(for: type)
                 ratios.source = isDoctor ? .doctor : .user
+                ratios.estimateConfidence = nil
                 model.settings.setRatios(ratios, for: type)
             })
     }

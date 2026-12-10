@@ -186,6 +186,39 @@ final class MealModel {
         return LongActingSuggester(settings: snapshot.settings).suggest(previousDose: previous, days: days)
     }
 
+    // MARK: - Ratio estimates
+
+    /// Ratios back-calculated from the user's own records. Nothing is applied until the user adopts it.
+    func ratioEstimates() -> RatioEstimates {
+        RatioEstimator().estimate(meals: snapshot.meals, outcomes: outcomes, events: allEvents)
+    }
+
+    func adoptICR(_ value: Double, confidence: Confidence, for mealType: MealType, at date: Date = .now) {
+        var ratios = snapshot.settings.ratios(for: mealType)
+        ratios = ratios.adopting(icr: value, confidence: confidence, at: date)
+        snapshot.settings.setRatios(ratios, for: mealType)
+        persist()
+    }
+
+    /// ISF is not split by meal type, so it is written to every meal type's ratio set.
+    func adoptISF(_ value: Double, confidence: Confidence, at date: Date = .now) {
+        for type in MealType.allCases {
+            let ratios = snapshot.settings.ratios(for: type).adopting(isf: value, confidence: confidence, at: date)
+            snapshot.settings.setRatios(ratios, for: type)
+        }
+        persist()
+    }
+
+    /// True once enough new usable meals exist since an estimate was last adopted.
+    var shouldReviewRatios: Bool {
+        let latest = MealType.allCases
+            .map { snapshot.settings.ratios(for: $0) }
+            .filter { $0.source == .estimated }
+            .compactMap(\.adoptedAt)
+            .max()
+        return RatioReviewPrompt.shouldReview(adoptedAt: latest, meals: snapshot.meals, events: allEvents)
+    }
+
     // MARK: - Editing meals
 
     @discardableResult
@@ -289,7 +322,8 @@ final class MealModel {
         var result: [UUID: MealOutcome] = [:]
         for meal in snapshot.meals {
             let lower = lowerBound(historyReadings, meal.time)
-            let upper = lowerBound(historyReadings, meal.time.addingTimeInterval(4 * 3600 + 1))
+            // 4.5 h so the reading about four hours after the meal is available for ratio estimates.
+            let upper = lowerBound(historyReadings, meal.time.addingTimeInterval(4.5 * 3600 + 1))
             guard lower < upper else { continue }
             if let outcome = MealOutcomeCalculator.outcome(mealTime: meal.time,
                                                            readings: Array(historyReadings[lower..<upper]),

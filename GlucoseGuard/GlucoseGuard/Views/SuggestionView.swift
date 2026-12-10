@@ -41,7 +41,11 @@ struct SuggestionView: View {
     private func basisText(_ basis: SuggestionBasis) -> String {
         switch basis {
         case .userRatio(let source):
-            return source == .doctor ? "依醫師確認的比例計算" : "依你設定的比例計算"
+            switch source {
+            case .doctor: return "依醫師確認的比例計算"
+            case .user: return "依你設定的比例計算"
+            case .estimated: return "依資料推算的比例計算（未經醫師確認）"
+            }
         case .history(let count):
             return "類似的 \(count) 餐你打過的量，結果都落在目標內"
         case .startingEstimate:
