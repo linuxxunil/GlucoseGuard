@@ -17,7 +17,7 @@
 
 ## 4. 情境比較核心（context-insights）
 
-- [ ] 4.1 實作 `Packages/GlucoseCore/Sources/GlucoseCore/ContextInsights.swift`：以每 10 g 碳水的單位（碳水大於 0）依餐別分開，分別依週期階段與氣溫區間分組，輸出中位數與樣本數，少於 5 筆的分組只輸出筆數；空腹血糖依該天階段分組並套用相同門檻；階段或氣溫未知的餐不計入對應分組；撰寫 `Tests/GlucoseCoreTests/ContextInsightsTests.swift`：中位數正確、3 筆不顯示且回報筆數、5 筆顯示、階段未知仍可進氣溫分組、各餐別分開、空腹依階段分組、碳水為 0 的餐不計入，`swift test` 通過
+- [x] 4.1 實作 `Packages/GlucoseCore/Sources/GlucoseCore/ContextInsights.swift`：以每 10 g 碳水的單位（碳水大於 0）依餐別分開，分別依週期階段與氣溫區間分組，輸出中位數與樣本數，少於 5 筆的分組只輸出筆數；空腹血糖依該天階段分組並套用相同門檻；階段或氣溫未知的餐不計入對應分組；撰寫 `Tests/GlucoseCoreTests/ContextInsightsTests.swift`：中位數正確、3 筆不顯示且回報筆數、5 筆顯示、階段未知仍可進氣溫分組、各餐別分開、空腹依階段分組、碳水為 0 的餐不計入，`swift test` 通過
 
 ## 5. App 資料來源
 
