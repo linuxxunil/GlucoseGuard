@@ -67,4 +67,46 @@ final class InsulinSettingsTests: XCTestCase {
         let back = try JSONDecoder().decode(InsulinSettings.self, from: JSONEncoder().encode(s))
         XCTAssertEqual(back, s)
     }
+
+    let adoptTime = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func testAdoptingIcrOnlyChangesIcrAndMarksEstimated() {
+        let base = RatioSet(icr: 15, isf: 40, target: 110, source: .doctor)
+        let r = base.adopting(icr: 12, confidence: .medium, at: adoptTime)
+        XCTAssertEqual(r.icr, 12)
+        XCTAssertEqual(r.isf, 40)
+        XCTAssertEqual(r.target, 110)
+        XCTAssertEqual(r.source, .estimated)
+        XCTAssertEqual(r.estimateConfidence, .medium)
+        XCTAssertEqual(r.adoptedAt, adoptTime)
+    }
+
+    func testAdoptingIsfOnlyChangesIsf() {
+        let r = RatioSet(icr: 15).adopting(isf: 45, confidence: .high, at: adoptTime)
+        XCTAssertEqual(r.icr, 15)
+        XCTAssertEqual(r.isf, 45)
+        XCTAssertEqual(r.source, .estimated)
+    }
+
+    func testSecondAdoptionKeepsLowerConfidence() {
+        let r = RatioSet().adopting(icr: 12, confidence: .low, at: adoptTime)
+            .adopting(isf: 45, confidence: .high, at: adoptTime.addingTimeInterval(60))
+        XCTAssertEqual(r.estimateConfidence, .low)
+        XCTAssertEqual(r.adoptedAt, adoptTime.addingTimeInterval(60))
+    }
+
+    func testOldRatioSetWithoutNewFieldsDecodes() throws {
+        let json = #"{"icr":10,"source":"doctor"}"#
+        let r = try JSONDecoder().decode(RatioSet.self, from: Data(json.utf8))
+        XCTAssertEqual(r.source, .doctor)
+        XCTAssertNil(r.estimateConfidence)
+        XCTAssertNil(r.adoptedAt)
+    }
+
+    func testEstimatedRatioSetRoundTrips() throws {
+        let r = RatioSet().adopting(icr: 12, confidence: .medium, at: adoptTime)
+        let enc = JSONEncoder(); enc.dateEncodingStrategy = .iso8601
+        let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
+        XCTAssertEqual(try dec.decode(RatioSet.self, from: enc.encode(r)), r)
+    }
 }

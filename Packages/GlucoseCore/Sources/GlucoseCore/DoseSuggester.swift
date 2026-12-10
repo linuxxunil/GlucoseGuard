@@ -29,7 +29,7 @@ public struct HistoricalMeal: Hashable, Sendable {
 }
 
 public enum SuggestionBasis: Hashable, Sendable {
-    /// Ratios typed in by the user (or confirmed by a doctor).
+    /// Ratios typed in by the user, confirmed by a doctor, or adopted from a data estimate.
     case userRatio(RatioSource)
     /// Median of similar past meals that turned out well.
     case history(count: Int)
@@ -165,7 +165,12 @@ public struct DoseSuggester: Sendable {
 
         if let icr = ratios.icr, icr > 0 {
             basis = .userRatio(ratios.source)
-            confidence = ratios.source == .doctor ? .high : .medium
+            switch ratios.source {
+            case .doctor: confidence = .high
+            case .user: confidence = .medium
+            // Never above the estimate's own confidence, and never "high" without a doctor.
+            case .estimated: confidence = min(.medium, ratios.estimateConfidence ?? .medium)
+            }
             let target = ratios.target ?? parameters.defaultTarget
             meal = (input.carbs ?? 0) / icr
             correction = correctionPart(glucose: input.glucose, target: target, isf: ratios.isf)

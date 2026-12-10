@@ -55,6 +55,34 @@ final class DoseSuggesterTests: XCTestCase {
         XCTAssertEqual(DoseSuggester(settings: st).suggest(input()).confidence, .high)
     }
 
+    func testEstimatedRatioIsLabelledAndConfidenceCapped() {
+        var st = InsulinSettings()
+        st.setRatios(RatioSet().adopting(icr: 12, confidence: .high, at: now), for: .lunch)
+        let s = DoseSuggester(settings: st).suggest(input())
+        XCTAssertEqual(s.basis, .userRatio(.estimated))
+        XCTAssertEqual(s.confidence, .medium)   // never high without a doctor
+        XCTAssertEqual(s.units, 5)
+
+        var low = InsulinSettings()
+        low.setRatios(RatioSet().adopting(icr: 12, confidence: .low, at: now), for: .lunch)
+        XCTAssertEqual(DoseSuggester(settings: low).suggest(input()).confidence, .low)
+    }
+
+    func testEstimatedRatioStillObeysGuards() {
+        var st = InsulinSettings()
+        st.setRatios(RatioSet().adopting(icr: 3, confidence: .medium, at: now), for: .lunch)
+        XCTAssertEqual(DoseSuggester(settings: st).suggest(input(bg: glucose(62))).withheld, .lowGlucose)
+        let big = DoseSuggester(settings: st).suggest(input(carbs: 300))   // 100 units wanted
+        XCTAssertTrue(big.cappedByMax)
+        XCTAssertLessThanOrEqual(try XCTUnwrap(big.units), st.maxSingleDose)
+    }
+
+    func testUserAndDoctorSourcesUnchanged() {
+        var st = InsulinSettings()
+        st.setRatios(RatioSet(icr: 10, source: .user), for: .lunch)
+        XCTAssertEqual(DoseSuggester(settings: st).suggest(input()).confidence, .medium)
+    }
+
     // MARK: guards
 
     func testLowGlucoseWithholdsSuggestion() {

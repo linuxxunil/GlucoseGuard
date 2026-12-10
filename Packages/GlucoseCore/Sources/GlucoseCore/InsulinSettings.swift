@@ -99,6 +99,8 @@ public enum InsulinCatalog {
 
 public enum RatioSource: String, Codable, Sendable {
     case user, doctor
+    /// Back-calculated from the user's own records and adopted by the user; not confirmed by a doctor.
+    case estimated
 }
 
 /// User-entered ratios for one meal type. Any field may be left empty.
@@ -110,12 +112,42 @@ public struct RatioSet: Hashable, Codable, Sendable {
     /// Target glucose in mg/dL.
     public var target: Double?
     public var source: RatioSource
+    /// Confidence of the estimate that was adopted; only meaningful when `source == .estimated`.
+    public var estimateConfidence: Confidence?
+    /// When an estimate was last adopted into this set.
+    public var adoptedAt: Date?
 
-    public init(icr: Double? = nil, isf: Double? = nil, target: Double? = nil, source: RatioSource = .user) {
+    public init(icr: Double? = nil, isf: Double? = nil, target: Double? = nil, source: RatioSource = .user,
+                estimateConfidence: Confidence? = nil, adoptedAt: Date? = nil) {
         self.icr = icr
         self.isf = isf
         self.target = target
         self.source = source
+        self.estimateConfidence = estimateConfidence
+        self.adoptedAt = adoptedAt
+    }
+
+    /// Copy with the ICR replaced by an estimate. Other fields are untouched; the set is labelled
+    /// as estimated, and keeps the lower confidence if an estimated ISF is already present.
+    public func adopting(icr value: Double, confidence: Confidence, at date: Date) -> RatioSet {
+        var copy = self
+        copy.icr = value
+        copy.markEstimated(confidence: confidence, at: date)
+        return copy
+    }
+
+    public func adopting(isf value: Double, confidence: Confidence, at date: Date) -> RatioSet {
+        var copy = self
+        copy.isf = value
+        copy.markEstimated(confidence: confidence, at: date)
+        return copy
+    }
+
+    private mutating func markEstimated(confidence: Confidence, at date: Date) {
+        let previous = (source == .estimated) ? estimateConfidence : nil
+        source = .estimated
+        estimateConfidence = previous.map { min($0, confidence) } ?? confidence
+        adoptedAt = date
     }
 
     public var isEmpty: Bool { icr == nil && isf == nil && target == nil }

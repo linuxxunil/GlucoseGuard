@@ -7,9 +7,9 @@
 
 ## 2. 比例來源與建議（ratio-adoption）
 
-- [ ] 2.1 在 `Packages/GlucoseCore/Sources/GlucoseCore/InsulinSettings.swift` 的 `RatioSource` 新增 `estimated`，`RatioSet` 新增選填 `estimateConfidence` 與 `adoptedAt`（舊檔容許缺欄位）與逐欄採用函式 `adopting(icr:confidence:at:)`、`adopting(isf:confidence:at:)`；補充 `InsulinSettingsTests.swift`：採用只改指定欄位並設來源與時間、舊檔解碼、往返不遺失，`swift test` 通過
-- [ ] 2.2 修改 `Packages/GlucoseCore/Sources/GlucoseCore/DoseSuggester.swift`：比例來源為 `estimated` 時，依據文字標示「資料推算的比例（未經醫師確認）」，信心不高於 `estimateConfidence`（缺值視為中）；補充 `DoseSuggesterTests.swift`：來源標示正確、信心被限制、低血糖與單次上限防護仍然生效、手填與醫師來源不受影響，`swift test` 通過
-- [ ] 2.3 新增 `Packages/GlucoseCore/Sources/GlucoseCore/RatioReviewPrompt.swift`：給定已採用時間與之後的可用餐，判斷是否提示重新檢視（新增可用餐 ≥10）；撰寫 `Tests/GlucoseCoreTests/RatioReviewPromptTests.swift`：9 筆不提示、10 筆提示、未採用過不提示，`swift test` 通過
+- [x] 2.1 在 `Packages/GlucoseCore/Sources/GlucoseCore/InsulinSettings.swift` 的 `RatioSource` 新增 `estimated`，`RatioSet` 新增選填 `estimateConfidence` 與 `adoptedAt`（舊檔容許缺欄位）與逐欄採用函式 `adopting(icr:confidence:at:)`、`adopting(isf:confidence:at:)`；補充 `InsulinSettingsTests.swift`：採用只改指定欄位並設來源與時間、舊檔解碼、往返不遺失，`swift test` 通過
+- [x] 2.2 修改 `Packages/GlucoseCore/Sources/GlucoseCore/DoseSuggester.swift`：比例來源為 `estimated` 時，依據文字標示「資料推算的比例（未經醫師確認）」，信心不高於 `estimateConfidence`（缺值視為中）；補充 `DoseSuggesterTests.swift`：來源標示正確、信心被限制、低血糖與單次上限防護仍然生效、手填與醫師來源不受影響，`swift test` 通過
+- [x] 2.3 新增 `Packages/GlucoseCore/Sources/GlucoseCore/RatioReviewPrompt.swift`：給定已採用時間與之後的可用餐，判斷是否提示重新檢視（新增可用餐 ≥10）；撰寫 `Tests/GlucoseCoreTests/RatioReviewPromptTests.swift`：9 筆不提示、10 筆提示、未採用過不提示，`swift test` 通過
 
 ## 3. App
 
