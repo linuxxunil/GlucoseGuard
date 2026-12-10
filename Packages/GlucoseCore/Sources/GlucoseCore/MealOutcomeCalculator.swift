@@ -5,12 +5,17 @@ public enum MealOutcomeCalculator {
     /// nil until the observation window has fully passed, or when too many readings are missing.
     public static func outcome(mealTime: Date, readings: [GlucoseReading], now: Date,
                                observationHours: Double = 4, minReadings: Int = 40) -> MealOutcome? {
-        let end = mealTime.addingTimeInterval(observationHours * 3600)
-        guard now >= end else { return nil }
-        let window = readings.filter { $0.date >= mealTime && $0.date <= end }
+        let windowEnd = mealTime.addingTimeInterval(observationHours * 3600)
+        guard now >= windowEnd else { return nil }
+        let window = readings.filter { $0.date >= mealTime && $0.date <= windowEnd }
         guard window.count >= minReadings,
               let lo = window.map(\.mgdl).min(), let hi = window.map(\.mgdl).max() else { return nil }
-        return MealOutcome(minMgdl: lo, peakMgdl: hi)
+        // Reading closest to exactly four hours after the meal, within 3.5–4.5 hours.
+        let target = mealTime.addingTimeInterval(4 * 3600)
+        let end = readings
+            .filter { abs($0.date.timeIntervalSince(target)) <= 1800 }
+            .min { abs($0.date.timeIntervalSince(target)) < abs($1.date.timeIntervalSince(target)) }?.mgdl
+        return MealOutcome(minMgdl: lo, peakMgdl: hi, endMgdl: end)
     }
 }
 

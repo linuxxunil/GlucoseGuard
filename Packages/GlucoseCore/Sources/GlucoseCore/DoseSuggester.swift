@@ -4,10 +4,13 @@ import Foundation
 public struct MealOutcome: Hashable, Codable, Sendable {
     public var minMgdl: Double
     public var peakMgdl: Double
+    /// Glucose about four hours after the meal (nearest reading within 3.5–4.5 h); nil when unknown.
+    public var endMgdl: Double?
 
-    public init(minMgdl: Double, peakMgdl: Double) {
+    public init(minMgdl: Double, peakMgdl: Double, endMgdl: Double? = nil) {
         self.minMgdl = minMgdl
         self.peakMgdl = peakMgdl
+        self.endMgdl = endMgdl
     }
 
     public func isInTarget(low: Double, high: Double) -> Bool {
@@ -34,7 +37,7 @@ public enum SuggestionBasis: Hashable, Sendable {
     case startingEstimate
 }
 
-public enum Confidence: Int, Comparable, Sendable {
+public enum Confidence: Int, Comparable, Codable, Sendable {
     case low = 0, medium, high
 
     public static func < (a: Confidence, b: Confidence) -> Bool { a.rawValue < b.rawValue }

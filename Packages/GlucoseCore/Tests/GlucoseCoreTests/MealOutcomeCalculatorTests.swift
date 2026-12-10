@@ -27,6 +27,30 @@ final class MealOutcomeCalculatorTests: XCTestCase {
         XCTAssertEqual(o?.peakMgdl, 180)
     }
 
+    func testEndGlucoseIsReadingNearestFourHours() {
+        let t = at(15, 12)
+        let r = series(from: t, minutes: 270) { 100 + Double($0) / 3 } // reading at 240 min = 180
+        let o = MealOutcomeCalculator.outcome(mealTime: t, readings: r, now: at(15, 18))
+        XCTAssertEqual(o?.endMgdl, 180)
+    }
+
+    func testEndGlucoseNilWithoutReadingNearFourHours() {
+        let t = at(15, 12)
+        var r = series(from: t, minutes: 270) { _ in 100 }
+        r.removeAll { $0.date > t.addingTimeInterval(3.4 * 3600) && $0.date < t.addingTimeInterval(4.6 * 3600) }
+        // keep enough readings for the window itself
+        let o = MealOutcomeCalculator.outcome(mealTime: t, readings: r, now: at(15, 18), minReadings: 10)
+        XCTAssertNotNil(o)
+        XCTAssertNil(o?.endMgdl)
+    }
+
+    func testOutcomeDecodesWithoutEndField() throws {
+        let json = #"{"minMgdl":90,"peakMgdl":150}"#
+        let o = try JSONDecoder().decode(MealOutcome.self, from: Data(json.utf8))
+        XCTAssertNil(o.endMgdl)
+        XCTAssertEqual(o.peakMgdl, 150)
+    }
+
     func testNoOutcomeBeforeWindowEnds() {
         let t = at(15, 12)
         let r = series(from: t, minutes: 240) { _ in 120 }

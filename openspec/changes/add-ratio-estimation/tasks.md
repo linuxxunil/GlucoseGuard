@@ -2,8 +2,8 @@
 
 ## 1. 核心回推（ratio-estimation）
 
-- [ ] 1.1 在 `Packages/GlucoseCore/Sources/GlucoseCore/MealOutcomeCalculator.swift` 與 `DoseSuggester.swift` 的 `MealOutcome` 新增選填 `endMgdl`（4 小時後血糖，取 3.5–4.5 小時內最接近者，沒有則為空，舊資料容許缺欄位）；補充 `MealOutcomeCalculatorTests.swift`：有讀值時取最接近 4 小時者、區間外沒有讀值時為空、舊檔解碼，`swift test` 通過
-- [ ] 1.2 實作 `Packages/GlucoseCore/Sources/GlucoseCore/RatioEstimator.swift`：ICR 依餐別回推（可用、碳水>0、餐前 70–180、結果 70–180、單筆值碳水÷單位、中位數）、ISF 回推（無碳水、餐前高於目標至少 40、4 小時內無可能進食事件、最低≥70、單筆值為血糖差÷單位）、門檻 10／5、四分位距與信心、合理範圍 3–60／10–200，輸出估計、樣本數、四分位距、信心或「還差幾筆」；撰寫 `Tests/GlucoseCoreTests/RatioEstimatorTests.swift`：中位數正確、餐後偏高或偏低的餐不計入、餐前偏離不計入、樣本 7 筆只回報進度、離散度大時信心為低、剛達門檻信心不超過中、ICR 1.5 不輸出並提示、ISF 有進食事件的紀錄不計入、ISF 樣本不足維持無估計，`swift test` 通過
+- [x] 1.1 在 `Packages/GlucoseCore/Sources/GlucoseCore/MealOutcomeCalculator.swift` 與 `DoseSuggester.swift` 的 `MealOutcome` 新增選填 `endMgdl`（4 小時後血糖，取 3.5–4.5 小時內最接近者，沒有則為空，舊資料容許缺欄位）；補充 `MealOutcomeCalculatorTests.swift`：有讀值時取最接近 4 小時者、區間外沒有讀值時為空、舊檔解碼，`swift test` 通過
+- [x] 1.2 實作 `Packages/GlucoseCore/Sources/GlucoseCore/RatioEstimator.swift`：ICR 依餐別回推（可用、碳水>0、餐前 70–180、結果 70–180、單筆值碳水÷單位、中位數）、ISF 回推（無碳水、餐前高於目標至少 40、4 小時內無可能進食事件、最低≥70、單筆值為血糖差÷單位）、門檻 10／5、四分位距與信心、合理範圍 3–60／10–200，輸出估計、樣本數、四分位距、信心或「還差幾筆」；撰寫 `Tests/GlucoseCoreTests/RatioEstimatorTests.swift`：中位數正確、餐後偏高或偏低的餐不計入、餐前偏離不計入、樣本 7 筆只回報進度、離散度大時信心為低、剛達門檻信心不超過中、ICR 1.5 不輸出並提示、ISF 有進食事件的紀錄不計入、ISF 樣本不足維持無估計，`swift test` 通過
 
 ## 2. 比例來源與建議（ratio-adoption）
 
