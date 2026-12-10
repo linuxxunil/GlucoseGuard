@@ -3,7 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSHealthShareUsageDescription</key>
-	<string>讀取「健康」中的血糖資料，用於顯示目前血糖並檢查資料是否完整。</string>
+	<string>讀取「健康」中的血糖資料，用於顯示目前血糖並檢查資料是否完整；若你同意，也會讀取月經紀錄，用來標示每餐所在的週期階段。</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>只在你按下「使用目前位置」時取得一次位置（約 1 公里的精度），用來查詢當地每日氣溫。不會在背景追蹤位置。</string>
 	<key>NSCameraUsageDescription</key>
 	<string>用來替每一餐拍照，記錄你吃了什麼。照片只存在這支手機。</string>
 	<key>LSApplicationQueriesSchemes</key>

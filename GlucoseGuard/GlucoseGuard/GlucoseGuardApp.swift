@@ -52,10 +52,16 @@ struct RootView: View {
         .sheet(item: $capture) { request in
             MealCaptureView(model: meals, startWithCamera: request.startWithCamera, initialTime: request.time)
         }
-        .task { consumeShortcutRequest() }
+        .task {
+            consumeShortcutRequest()
+            await meals.refreshContext()
+        }
         .onChange(of: router.pending) { _, _ in consumeShortcutRequest() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { consumeShortcutRequest() }
+            if phase == .active {
+                consumeShortcutRequest()
+                Task { await meals.refreshContext() }
+            }
         }
     }
 

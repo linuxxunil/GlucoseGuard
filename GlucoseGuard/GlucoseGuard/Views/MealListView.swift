@@ -43,6 +43,11 @@ struct MealListView: View {
                     } label: {
                         Label("資料累積進度", systemImage: "chart.bar")
                     }
+                    NavigationLink {
+                        ContextInsightsView(model: model)
+                    } label: {
+                        Label("情境比較（週期與氣溫）", systemImage: "thermometer.medium")
+                    }
                 }
                 if model.meals.isEmpty {
                     Section {

@@ -18,6 +18,7 @@ final class MealModel {
     private(set) var allEvents: [PossibleMealEvent] = []
 
     let probe: ProbeModel
+    let context = ContextModel()
     let photos = PhotoStore()
     private let store = MealStore()
 
@@ -48,6 +49,72 @@ final class MealModel {
     var meals: [MealRecord] { snapshot.meals.sorted { $0.time > $1.time } }
     var myMeals: [MyMeal] { snapshot.myMeals }
     var longActingEntries: [LongActingEntry] { snapshot.longActing.sorted { $0.time > $1.time } }
+
+    // MARK: - Context (cycle phase and temperature)
+
+    var contextSettings: ContextSettings {
+        get { snapshot.contextSettings }
+        set {
+            snapshot.contextSettings = newValue
+            persist()
+        }
+    }
+
+    var manualPeriodStarts: [Date] { snapshot.manualPeriodStarts.sorted(by: >) }
+
+    /// Cycle analysis from Health bleeding days plus manually entered period starts; nil without any data.
+    var cycleAnalyzer: CycleAnalyzer? {
+        let flow = CycleSources.merge(health: context.healthFlow, manualStarts: snapshot.manualPeriodStarts)
+        return flow.isEmpty ? nil : CycleAnalyzer(flow: flow)
+    }
+
+    /// Phase and cached temperature for the day `date` falls on. Never waits for the network.
+    func mealContext(for date: Date) -> MealContext {
+        let settings = snapshot.contextSettings
+        return ContextResolver.resolve(date: date, cycle: cycleAnalyzer,
+                                       temperature: { [context] in context.weather.temperature(on: $0, settings: settings) })
+    }
+
+    /// Descriptive comparison by cycle phase and temperature. Not used by any suggestion.
+    func contextInsights(now: Date = .now) -> ContextInsightsResult {
+        let fasting = FastingDayBuilder.days(readings: historyReadings, meals: snapshot.meals, now: now, lastDays: 180)
+        return ContextInsights().compute(meals: snapshot.meals, events: allEvents,
+                                         fastingDays: fasting, cycle: cycleAnalyzer)
+    }
+
+    func addPeriodStart(_ date: Date) {
+        let day = Calendar.current.startOfDay(for: date)
+        guard !snapshot.manualPeriodStarts.contains(day) else { return }
+        snapshot.manualPeriodStarts.append(day)
+        persist()
+        applyContextBackfill()
+    }
+
+    func removePeriodStart(_ date: Date) {
+        snapshot.manualPeriodStarts.removeAll { $0 == date }
+        persist()
+    }
+
+    /// Reads Health cycle data, fetches missing temperatures, then fills in meal fields that were
+    /// empty. Runs at launch and when returning to the foreground; the file is only written when
+    /// something changed.
+    func refreshContext() async {
+        await context.reloadFlow()
+        let settings = snapshot.contextSettings
+        let days = snapshot.meals.map(\.time) + [Date.now]
+        await context.weather.refresh(days: days, settings: settings)
+        applyContextBackfill()
+    }
+
+    private func applyContextBackfill() {
+        let settings = snapshot.contextSettings
+        let result = ContextResolver.backfill(
+            snapshot.meals, cycle: cycleAnalyzer,
+            temperature: { [context] in context.weather.temperature(on: $0, settings: settings) })
+        guard result.changed else { return }
+        snapshot.meals = result.meals
+        persist()
+    }
 
     func meal(id: UUID) -> MealRecord? { snapshot.meals.first { $0.id == id } }
 
@@ -127,11 +194,18 @@ final class MealModel {
         var photoFile: String?
         if let image { photoFile = try photos.save(image) }
         do {
+            let ctx = mealContext(for: time)
             let record = try MealRecord(time: time, units: units, suggestedUnits: suggestedUnits, carbs: carbs,
                                         preGlucose: glucose, mealType: mealType, note: note,
-                                        photoFile: photoFile, flags: flags)
+                                        photoFile: photoFile, flags: flags,
+                                        cyclePhase: ctx.phase?.rawValue, temperatureC: ctx.temperatureC,
+                                        cyclePhaseIsEstimate: ctx.phaseIsEstimate)
             snapshot.meals.append(record)
             afterMealsChanged()
+            // Offline or not cached yet: fetch the day's temperature now and fill it in.
+            if ctx.temperatureC == nil, snapshot.contextSettings.weatherEnabled {
+                Task { await refreshContext() }
+            }
             return record
         } catch {
             if let photoFile { photos.delete(photoFile) }

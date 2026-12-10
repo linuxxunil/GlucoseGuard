@@ -10,6 +10,7 @@ struct SettingsHomeView: View {
             List {
                 Section {
                     NavigationLink("胰島素設定") { InsulinSettingsView(model: meals) }
+                    NavigationLink("情境資料（月經與氣溫）") { ContextSettingsView(model: meals) }
                     NavigationLink("血糖來源與安耐糖") { ProbeSettingsView(model: probe) }
                     NavigationLink("資料診斷") { DiagnosticsView(model: probe) }
                 }

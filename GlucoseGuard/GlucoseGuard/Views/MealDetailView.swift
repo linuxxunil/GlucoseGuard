@@ -55,6 +55,11 @@ struct MealDetailView: View {
                     .frame(height: 180)
                 }
             }
+            Section("當天情境") {
+                LabeledContent("週期階段", value: phaseText(meal))
+                LabeledContent("當天平均氣溫", value: meal.temperatureC.map { String(format: "%.1f°C", $0) } ?? "未取得")
+                Text("只是背景資料，不影響劑量建議。").font(.footnote).foregroundStyle(.secondary)
+            }
             Section("修改") {
                 Picker("餐別", selection: $mealType) {
                     ForEach(MealType.allCases, id: \.self) { Text($0.displayName).tag($0) }
@@ -102,6 +107,13 @@ struct MealDetailView: View {
                 dismiss()
             }
         }
+    }
+
+    /// "黃體期（預估）" when the phase was predicted; "未知" when there is no cycle data.
+    private func phaseText(_ meal: MealRecord) -> String {
+        guard let raw = meal.cyclePhase else { return "未知" }
+        let name = CyclePhase(rawValue: raw)?.displayName ?? raw
+        return meal.cyclePhaseIsEstimate == true ? "\(name)（預估）" : name
     }
 
     private func load(_ meal: MealRecord) {
