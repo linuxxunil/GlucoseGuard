@@ -7,8 +7,8 @@
 
 ## 2. 氣溫核心（weather-context）
 
-- [ ] 2.1 實作 `Packages/GlucoseCore/Sources/GlucoseCore/OpenMeteo.swift`：組出請求網址（近期日期用預報服務的過去日期參數，較舊日期用歷史服務；經緯度四捨五入到小數兩位；只含日期範圍與每日平均、最高、最低氣溫欄位；自動時區）與解析回應為 `[DailyWeather]`（缺平均時以最高與最低平均代替、略過沒有任何氣溫的日子）；撰寫 `Tests/GlucoseCoreTests/OpenMeteoTests.swift`：網址只包含經緯度（25.0330 變 25.03）、日期與欄位、不含其他參數、範例回應解析、缺平均時代替、空回應與格式錯誤不當機，`swift test` 通過
-- [ ] 2.2 實作 `Packages/GlucoseCore/Sources/GlucoseCore/WeatherCache.swift`：以四捨五入後的位置與日期為鍵的快取、查詢某日氣溫、計算還缺哪些日期、依位置改變使用新的鍵；撰寫 `Tests/GlucoseCoreTests/WeatherCacheTests.swift`：命中快取不重複列為缺漏、換位置後視為缺漏、Codable 往返、舊位置的快取不影響新位置，`swift test` 通過
+- [x] 2.1 實作 `Packages/GlucoseCore/Sources/GlucoseCore/OpenMeteo.swift`：組出請求網址（近期日期用預報服務的過去日期參數，較舊日期用歷史服務；經緯度四捨五入到小數兩位；只含日期範圍與每日平均、最高、最低氣溫欄位；自動時區）與解析回應為 `[DailyWeather]`（缺平均時以最高與最低平均代替、略過沒有任何氣溫的日子）；撰寫 `Tests/GlucoseCoreTests/OpenMeteoTests.swift`：網址只包含經緯度（25.0330 變 25.03）、日期與欄位、不含其他參數、範例回應解析、缺平均時代替、空回應與格式錯誤不當機，`swift test` 通過
+- [x] 2.2 實作 `Packages/GlucoseCore/Sources/GlucoseCore/WeatherCache.swift`：以四捨五入後的位置與日期為鍵的快取、查詢某日氣溫、計算還缺哪些日期、依位置改變使用新的鍵；撰寫 `Tests/GlucoseCoreTests/WeatherCacheTests.swift`：命中快取不重複列為缺漏、換位置後視為缺漏、Codable 往返、舊位置的快取不影響新位置，`swift test` 通過
 
 ## 3. 餐情境核心（meal-context）
 
