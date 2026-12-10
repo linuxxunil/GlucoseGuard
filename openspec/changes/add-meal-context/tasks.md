@@ -12,8 +12,8 @@
 
 ## 3. 餐情境核心（meal-context）
 
-- [ ] 3.1 在 `Packages/GlucoseCore/Sources/GlucoseCore/MealRecord.swift` 新增選填欄位 `cyclePhaseIsEstimate: Bool?`（容許缺欄位解碼）；在 `StoreSnapshot.swift` 新增 `manualPeriodStarts: [Date]` 與 `contextSettings`（氣溫開關、緯度、經度，預設台北且開啟），皆容許缺欄位；補充 `MealRecordTests.swift` 與 `MealStoreFormatTests.swift`：舊檔沒有新欄位仍可讀、新欄位往返不遺失，`swift test` 通過
-- [ ] 3.2 實作 `Packages/GlucoseCore/Sources/GlucoseCore/ContextResolver.swift`：給定日期、`CycleAnalyzer?` 與氣溫表，回傳階段、是否預估、氣溫；`backfill` 只填空欄位並只更新標示為預估的階段，不覆寫其他已有值；撰寫 `Tests/GlucoseCoreTests/ContextResolverTests.swift`：黃體期與 29°C 帶入、補記三天前依該日期、沒有週期資料時階段為空、離線時氣溫為空、之後補上氣溫、之後新增月經開始日補上階段、預估被實際值取代、已有值不被覆寫、可用性判斷不受情境欄位影響，`swift test` 通過
+- [x] 3.1 在 `Packages/GlucoseCore/Sources/GlucoseCore/MealRecord.swift` 新增選填欄位 `cyclePhaseIsEstimate: Bool?`（容許缺欄位解碼）；在 `StoreSnapshot.swift` 新增 `manualPeriodStarts: [Date]` 與 `contextSettings`（氣溫開關、緯度、經度，預設台北且開啟），皆容許缺欄位；補充 `MealRecordTests.swift` 與 `MealStoreFormatTests.swift`：舊檔沒有新欄位仍可讀、新欄位往返不遺失，`swift test` 通過
+- [x] 3.2 實作 `Packages/GlucoseCore/Sources/GlucoseCore/ContextResolver.swift`：給定日期、`CycleAnalyzer?` 與氣溫表，回傳階段、是否預估、氣溫；`backfill` 只填空欄位並只更新標示為預估的階段，不覆寫其他已有值；撰寫 `Tests/GlucoseCoreTests/ContextResolverTests.swift`：黃體期與 29°C 帶入、補記三天前依該日期、沒有週期資料時階段為空、離線時氣溫為空、之後補上氣溫、之後新增月經開始日補上階段、預估被實際值取代、已有值不被覆寫、可用性判斷不受情境欄位影響，`swift test` 通過
 
 ## 4. 情境比較核心（context-insights）
 

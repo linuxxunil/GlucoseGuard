@@ -30,6 +30,33 @@ public struct LongActingEntry: Identifiable, Hashable, Codable, Sendable {
     }
 }
 
+/// Settings for the context features (temperature lookup).
+public struct ContextSettings: Equatable, Codable, Sendable {
+    public static let taipeiLatitude = 25.03
+    public static let taipeiLongitude = 121.56
+
+    public var weatherEnabled: Bool
+    public var latitude: Double
+    public var longitude: Double
+
+    public init(weatherEnabled: Bool = true, latitude: Double = ContextSettings.taipeiLatitude,
+                longitude: Double = ContextSettings.taipeiLongitude) {
+        self.weatherEnabled = weatherEnabled
+        self.latitude = latitude
+        self.longitude = longitude
+    }
+
+    private enum CodingKeys: String, CodingKey { case weatherEnabled, latitude, longitude }
+
+    /// Tolerant decoding: a missing field falls back to its default.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        weatherEnabled = try c.decodeIfPresent(Bool.self, forKey: .weatherEnabled) ?? true
+        latitude = try c.decodeIfPresent(Double.self, forKey: .latitude) ?? Self.taipeiLatitude
+        longitude = try c.decodeIfPresent(Double.self, forKey: .longitude) ?? Self.taipeiLongitude
+    }
+}
+
 /// Everything the app stores on the phone, as one versioned JSON document.
 public struct StoreSnapshot: Equatable, Codable, Sendable {
     public static let currentVersion = 1
@@ -41,21 +68,28 @@ public struct StoreSnapshot: Equatable, Codable, Sendable {
     public var settings: InsulinSettings
     /// Start times of possible-meal events the user dismissed.
     public var dismissedEvents: [Date]
+    /// Period start dates typed in by the user (used when Health has no menstrual data).
+    public var manualPeriodStarts: [Date]
+    public var contextSettings: ContextSettings
 
     public init(schemaVersion: Int = StoreSnapshot.currentVersion, meals: [MealRecord] = [],
                 myMeals: [MyMeal] = [], longActing: [LongActingEntry] = [],
-                settings: InsulinSettings = InsulinSettings(), dismissedEvents: [Date] = []) {
+                settings: InsulinSettings = InsulinSettings(), dismissedEvents: [Date] = [],
+                manualPeriodStarts: [Date] = [], contextSettings: ContextSettings = ContextSettings()) {
         self.schemaVersion = schemaVersion
         self.meals = meals
         self.myMeals = myMeals
         self.longActing = longActing
         self.settings = settings
         self.dismissedEvents = dismissedEvents
+        self.manualPeriodStarts = manualPeriodStarts
+        self.contextSettings = contextSettings
     }
 
     public static func == (a: StoreSnapshot, b: StoreSnapshot) -> Bool {
         a.schemaVersion == b.schemaVersion && a.meals == b.meals && a.myMeals == b.myMeals
             && a.longActing == b.longActing && a.settings == b.settings && a.dismissedEvents == b.dismissedEvents
+            && a.manualPeriodStarts == b.manualPeriodStarts && a.contextSettings == b.contextSettings
     }
 }
 
@@ -123,13 +157,18 @@ public enum StoreCoding {
         let dismissed: [Date] = (root["dismissedEvents"] as? [String])?.compactMap {
             ISO8601DateFormatter().date(from: $0)
         } ?? []
+        let manualStarts: [Date] = (root["manualPeriodStarts"] as? [String])?.compactMap {
+            ISO8601DateFormatter().date(from: $0)
+        } ?? []
         let snapshot = StoreSnapshot(
             schemaVersion: version,
             meals: records("meals", as: MealRecord.self),
             myMeals: records("myMeals", as: MyMeal.self),
             longActing: records("longActing", as: LongActingEntry.self),
             settings: single("settings", as: InsulinSettings.self) ?? InsulinSettings(),
-            dismissedEvents: dismissed)
+            dismissedEvents: dismissed,
+            manualPeriodStarts: manualStarts,
+            contextSettings: single("contextSettings", as: ContextSettings.self) ?? ContextSettings())
         return StoreLoadResult(snapshot: snapshot, skippedRecords: skipped, wasCorrupted: false,
                                isFromNewerVersion: version > StoreSnapshot.currentVersion)
     }

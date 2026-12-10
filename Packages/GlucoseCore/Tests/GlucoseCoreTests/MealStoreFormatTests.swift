@@ -82,4 +82,39 @@ final class MealStoreFormatTests: XCTestCase {
         let result = StoreCoding.decode(Data(json.utf8))
         XCTAssertEqual(result.snapshot.settings, InsulinSettings())
     }
+
+    func testContextFieldsRoundTrip() throws {
+        var snap = try sample()
+        snap.manualPeriodStarts = [t0, t0.addingTimeInterval(28 * 86400)]
+        snap.contextSettings = ContextSettings(weatherEnabled: false, latitude: 22.63, longitude: 120.3)
+        let result = StoreCoding.decode(try StoreCoding.encode(snap))
+        XCTAssertEqual(result.snapshot.manualPeriodStarts, snap.manualPeriodStarts)
+        XCTAssertEqual(result.snapshot.contextSettings, snap.contextSettings)
+        XCTAssertEqual(result.snapshot, snap)
+    }
+
+    func testOldFileWithoutContextFieldsUsesDefaults() {
+        let json = #"{"schemaVersion": 1, "meals": []}"#
+        let snap = StoreCoding.decode(Data(json.utf8)).snapshot
+        XCTAssertTrue(snap.manualPeriodStarts.isEmpty)
+        XCTAssertEqual(snap.contextSettings, ContextSettings())
+        XCTAssertTrue(snap.contextSettings.weatherEnabled)
+        XCTAssertEqual(snap.contextSettings.latitude, 25.03)
+        XCTAssertEqual(snap.contextSettings.longitude, 121.56)
+    }
+
+    func testPartialContextSettingsFillDefaults() {
+        let json = #"{"schemaVersion": 1, "contextSettings": {"weatherEnabled": false}}"#
+        let s = StoreCoding.decode(Data(json.utf8)).snapshot.contextSettings
+        XCTAssertFalse(s.weatherEnabled)
+        XCTAssertEqual(s.latitude, 25.03)
+    }
+
+    func testDamagedContextSettingsFallBackToDefaults() {
+        let json = #"{"schemaVersion": 1, "contextSettings": "oops", "manualPeriodStarts": [1, 2]}"#
+        let result = StoreCoding.decode(Data(json.utf8))
+        XCTAssertFalse(result.wasCorrupted)
+        XCTAssertEqual(result.snapshot.contextSettings, ContextSettings())
+        XCTAssertTrue(result.snapshot.manualPeriodStarts.isEmpty)
+    }
 }

@@ -42,4 +42,19 @@ final class MealRecordTests: XCTestCase {
         XCTAssertEqual(r.note, "")
         XCTAssertTrue(r.flags.isEmpty)
     }
+
+    func testPhaseEstimateFlagRoundTripsAndDefaultsToNil() throws {
+        let r = try MealRecord(time: t0, units: 5, cyclePhase: "luteal", temperatureC: 29,
+                               cyclePhaseIsEstimate: true)
+        let enc = JSONEncoder(); enc.dateEncodingStrategy = .iso8601
+        let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
+        let back = try dec.decode(MealRecord.self, from: enc.encode(r))
+        XCTAssertEqual(back.cyclePhaseIsEstimate, true)
+        XCTAssertEqual(back, r)
+
+        let old = #"{"id":"11111111-1111-1111-1111-111111111111","time":"2027-01-15T08:00:00Z","units":4,"cyclePhase":"luteal"}"#
+        let decoded = try dec.decode(MealRecord.self, from: Data(old.utf8))
+        XCTAssertEqual(decoded.cyclePhase, "luteal")
+        XCTAssertNil(decoded.cyclePhaseIsEstimate)
+    }
 }

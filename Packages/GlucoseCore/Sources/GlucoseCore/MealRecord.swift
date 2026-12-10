@@ -74,14 +74,17 @@ public struct MealRecord: Identifiable, Hashable, Codable, Sendable {
     public var note: String
     public var photoFile: String?
     public var flags: Set<MealFlag>
-    /// Reserved for the context capability; empty until a data source exists.
+    /// `CyclePhase.rawValue` of the meal's day; nil when unknown.
     public var cyclePhase: String?
+    /// True while `cyclePhase` was predicted (no later period start seen yet); nil when no phase.
+    public var cyclePhaseIsEstimate: Bool?
     public var temperatureC: Double?
 
     public init(id: UUID = UUID(), time: Date, units: Double, suggestedUnits: Double? = nil,
                 carbs: Double? = nil, preGlucose: PreMealGlucose? = nil, mealType: MealType = .other,
                 note: String = "", photoFile: String? = nil, flags: Set<MealFlag> = [],
-                cyclePhase: String? = nil, temperatureC: Double? = nil) throws {
+                cyclePhase: String? = nil, temperatureC: Double? = nil,
+                cyclePhaseIsEstimate: Bool? = nil) throws {
         guard units.isFinite, units > 0 else { throw MealRecordError.missingUnits }
         self.id = id
         self.time = time
@@ -94,11 +97,12 @@ public struct MealRecord: Identifiable, Hashable, Codable, Sendable {
         self.photoFile = photoFile
         self.flags = flags
         self.cyclePhase = cyclePhase
+        self.cyclePhaseIsEstimate = cyclePhaseIsEstimate
         self.temperatureC = temperatureC
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, time, units, suggestedUnits, carbs, preGlucose, mealType, note, photoFile, flags, cyclePhase, temperatureC
+        case id, time, units, suggestedUnits, carbs, preGlucose, mealType, note, photoFile, flags, cyclePhase, cyclePhaseIsEstimate, temperatureC
     }
 
     /// Tolerant decoding: fields added later may be missing in older files.
@@ -115,6 +119,7 @@ public struct MealRecord: Identifiable, Hashable, Codable, Sendable {
         photoFile = try c.decodeIfPresent(String.self, forKey: .photoFile)
         flags = try c.decodeIfPresent(Set<MealFlag>.self, forKey: .flags) ?? []
         cyclePhase = try c.decodeIfPresent(String.self, forKey: .cyclePhase)
+        cyclePhaseIsEstimate = try c.decodeIfPresent(Bool.self, forKey: .cyclePhaseIsEstimate)
         temperatureC = try c.decodeIfPresent(Double.self, forKey: .temperatureC)
     }
 
