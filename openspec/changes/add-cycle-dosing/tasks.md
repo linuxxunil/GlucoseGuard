@@ -8,8 +8,8 @@
 
 ## 2. 餐時與校正係數（cycle-meal-factor）
 
-- [ ] 2.1 新增 `Packages/GlucoseCore/Sources/GlucoseCore/CycleMealFactorEstimator.swift`：只用已確認的完整週期、良好餐條件、分期中位數 ÷ 濾泡中位數、門檻（3 個週期、各 5 筆）、上下限 0.9–1.2、差異 <5% 為 1、輸出進度；撰寫 `Tests/GlucoseCoreTests/CycleMealFactorEstimatorTests.swift`：1.32／1.20 得 1.10、2 個週期只輸出進度、1.35 受限為 1.2 並標示、差 3% 為 1、推估中週期的餐不計入、排卵期不足為 1，`swift test` 通過
-- [ ] 2.2 修改 `Packages/GlucoseCore/Sources/GlucoseCore/DoseSuggester.swift` 與 `InsulinSettings.swift`（或新增 `CycleDosingSettings`）：開關開啟時把當天分期係數乘在餐量與校正量（扣 IOB 前）、月經開始／超過推估日／未知時為 1、不規律時大於 1 的係數取中點、依據加註分期與係數；補充 `DoseSuggesterTests.swift`：未開啟不變、6 單位 ×1.1 後依刻度取整、月經開始為 1、低血糖與上限防護仍生效、不規律時係數減半，`swift test` 通過
+- [x] 2.1 新增 `Packages/GlucoseCore/Sources/GlucoseCore/CycleMealFactorEstimator.swift`：只用已確認的完整週期、良好餐條件、分期中位數 ÷ 濾泡中位數、門檻（3 個週期、各 5 筆）、上下限 0.9–1.2、差異 <5% 為 1、輸出進度；撰寫 `Tests/GlucoseCoreTests/CycleMealFactorEstimatorTests.swift`：1.32／1.20 得 1.10、2 個週期只輸出進度、1.35 受限為 1.2 並標示、差 3% 為 1、推估中週期的餐不計入、排卵期不足為 1，`swift test` 通過
+- [x] 2.2 修改 `Packages/GlucoseCore/Sources/GlucoseCore/DoseSuggester.swift` 與 `InsulinSettings.swift`（或新增 `CycleDosingSettings`）：開關開啟時把當天分期係數乘在餐量與校正量（扣 IOB 前）、月經開始／超過推估日／未知時為 1、不規律時大於 1 的係數取中點、依據加註分期與係數；補充 `DoseSuggesterTests.swift`：未開啟不變、6 單位 ×1.1 後依刻度取整、月經開始為 1、低血糖與上限防護仍生效、不規律時係數減半，`swift test` 通過
 
 ## 3. 長效提前計畫（cycle-long-acting-plan）
 

@@ -83,6 +83,46 @@ final class DoseSuggesterTests: XCTestCase {
         XCTAssertEqual(DoseSuggester(settings: st).suggest(input()).confidence, .medium)
     }
 
+    // MARK: cycle factor
+
+    func cycleInput(carbs: Double = 60, bg: Double = 110, factor: Double) -> SuggestionInput {
+        var i = input(carbs: carbs, bg: glucose(bg))
+        i.cycleAdjustment = CycleAdjustment(phase: .lateLuteal, factor: factor, cycles: 4, reducedForIrregularity: false)
+        return i
+    }
+
+    func testNoCycleAdjustmentLeavesSuggestionUnchanged() {
+        let s = DoseSuggester(settings: settings()).suggest(input())
+        XCTAssertEqual(s.units, 6)
+        XCTAssertNil(s.cycleAdjustment)
+    }
+
+    func testCycleFactorScalesMealPartAndIsLabelled() {
+        let s = DoseSuggester(settings: settings()).suggest(cycleInput(factor: 1.1))   // 6 x 1.1 = 6.6
+        XCTAssertEqual(s.units, 7)
+        XCTAssertEqual(s.mealPart, 6.6, accuracy: 1e-9)
+        XCTAssertEqual(s.cycleAdjustment?.factor, 1.1)
+        XCTAssertTrue(s.notes.contains { $0.contains("黃體晚期 ×1.10（依你 4 個週期的資料）") })
+    }
+
+    func testCycleFactorScalesCorrection() {
+        let s = DoseSuggester(settings: settings(isf: 50, target: 110)).suggest(cycleInput(carbs: 0, bg: 210, factor: 1.2))
+        XCTAssertEqual(s.correctionPart, 2.4, accuracy: 1e-9)
+    }
+
+    func testFactorOfOneIsNotShown() {
+        let s = DoseSuggester(settings: settings()).suggest(cycleInput(factor: 1))
+        XCTAssertNil(s.cycleAdjustment)
+        XCTAssertFalse(s.notes.contains { $0.contains("週期調整") })
+    }
+
+    func testGuardsStillApplyWithCycleFactor() {
+        XCTAssertEqual(DoseSuggester(settings: settings()).suggest(cycleInput(bg: 62, factor: 1.2)).withheld, .lowGlucose)
+        let big = DoseSuggester(settings: settings()).suggest(cycleInput(carbs: 300, factor: 1.2))   // 36 wanted
+        XCTAssertTrue(big.cappedByMax)
+        XCTAssertLessThanOrEqual(big.units ?? 99, settings().maxSingleDose)
+    }
+
     // MARK: guards
 
     func testLowGlucoseWithholdsSuggestion() {

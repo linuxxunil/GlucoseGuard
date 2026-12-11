@@ -85,6 +85,8 @@ public struct DoseSuggestion: Hashable, Sendable {
     public var withheld: WithheldReason?
     public var glucoseStale: Bool
     public var notes: [String]
+    /// The cycle factor that was applied, if any.
+    public var cycleAdjustment: CycleAdjustment? = nil
 }
 
 public struct SuggestionParameters: Hashable, Sendable {
@@ -106,9 +108,13 @@ public struct SuggestionInput: Sendable {
     public var now: Date
     public var history: [HistoricalMeal]
     public var recentRapidDoses: [InsulinDose]
+    /// Cycle factor for today; nil when none applies (the switch is off or the factor is 1).
+    public var cycleAdjustment: CycleAdjustment?
 
     public init(carbs: Double?, glucose: PreMealGlucose?, mealType: MealType, now: Date,
-                history: [HistoricalMeal] = [], recentRapidDoses: [InsulinDose] = []) {
+                history: [HistoricalMeal] = [], recentRapidDoses: [InsulinDose] = [],
+                cycleAdjustment: CycleAdjustment? = nil) {
+        self.cycleAdjustment = cycleAdjustment
         self.carbs = carbs
         self.glucose = glucose
         self.mealType = mealType
@@ -193,6 +199,14 @@ public struct DoseSuggester: Sendable {
             return withheld(.noBasis, stale: stale, notes: notes)
         }
 
+        // Cycle factor scales the meal and correction parts before IOB, the step and the cap.
+        if let adjustment = input.cycleAdjustment, adjustment.factor != 1 {
+            meal *= adjustment.factor
+            correction *= adjustment.factor
+            total = meal + correction - iob
+            notes.append("週期調整：\(adjustment.note)。")
+        }
+
         if input.carbs == nil { notes.append("尚未輸入碳水，只計算校正。") }
         if input.glucose == nil { notes.append("沒有餐前血糖，未計算校正。") }
         if iob > 0.05 {
@@ -209,9 +223,11 @@ public struct DoseSuggester: Sendable {
             notes.append("已受單次上限 \(DoseValidator.format(settings.maxSingleDose)) 單位限制。")
         }
 
-        return DoseSuggestion(units: units, basis: basis, confidence: confidence, mealPart: meal,
-                              correctionPart: correction, iob: iob, cappedByMax: capped, withheld: nil,
-                              glucoseStale: stale, notes: notes)
+        var result = DoseSuggestion(units: units, basis: basis, confidence: confidence, mealPart: meal,
+                                    correctionPart: correction, iob: iob, cappedByMax: capped, withheld: nil,
+                                    glucoseStale: stale, notes: notes)
+        result.cycleAdjustment = input.cycleAdjustment.flatMap { $0.factor != 1 ? $0 : nil }
+        return result
     }
 
     // MARK: - Helpers
