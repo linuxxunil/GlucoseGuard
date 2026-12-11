@@ -2,9 +2,9 @@
 
 ## 1. 月經紀錄與推估（cycle-tracking）
 
-- [ ] 1.1 新增 `Packages/GlucoseCore/Sources/GlucoseCore/PeriodRecord.swift`（`PeriodRecord`、驗證結束日不早於開始日與不重疊）並修改 `StoreSnapshot.swift`：`periods` 取代 `manualPeriodStarts`、`schemaVersion` 升為 2、讀到舊欄位時轉換；撰寫 `Tests/GlucoseCoreTests/PeriodRecordTests.swift` 並補充 `MealStoreFormatTests.swift`：結束日早於開始日被拒、重疊被拒、舊檔開始日轉為紀錄不遺失、新欄位往返，`swift test` 通過
-- [ ] 1.2 新增 `Packages/GlucoseCore/Sources/GlucoseCore/CycleProfile.swift`：首次設定（典型週期 18–60、月經天數 2–10、最近一次月經）、加權推估週期長度與月經天數（輸入值當 2 個週期、最近 6 個實際週期、只計 18–60 天）、規律性（全距 >7 天不規律、少於 3 個為未知）；撰寫 `Tests/GlucoseCoreTests/CycleProfileTests.swift`：無實際週期時等於輸入、兩個週期的加權（30 與 26、28 得 29）、超出範圍的週期不計、規律／不規律／未知，`swift test` 通過
-- [ ] 1.3 修改 `Packages/GlucoseCore/Sources/GlucoseCore/CycleSources.swift` 把月經紀錄展開成出血日（缺結束日用推估月經天數），並新增 `DosingPhase.swift`（五段分期、推估標示、超過推估長度為未知）；撰寫 `Tests/GlucoseCoreTests/DosingPhaseTests.swift`：28 天週期各段日數（1–5、6–12、13–15、16–21、22–28）、32 天週期、缺結束日、超過推估日為未知、目前週期標示推估、與 Health 出血日合併不重複，`swift test` 通過
+- [x] 1.1 新增 `Packages/GlucoseCore/Sources/GlucoseCore/PeriodRecord.swift`（`PeriodRecord`、驗證結束日不早於開始日與不重疊）並修改 `StoreSnapshot.swift`：`periods` 取代 `manualPeriodStarts`、`schemaVersion` 升為 2、讀到舊欄位時轉換；撰寫 `Tests/GlucoseCoreTests/PeriodRecordTests.swift` 並補充 `MealStoreFormatTests.swift`：結束日早於開始日被拒、重疊被拒、舊檔開始日轉為紀錄不遺失、新欄位往返，`swift test` 通過
+- [x] 1.2 新增 `Packages/GlucoseCore/Sources/GlucoseCore/CycleProfile.swift`：首次設定（典型週期 18–60、月經天數 2–10、最近一次月經）、加權推估週期長度與月經天數（輸入值當 2 個週期、最近 6 個實際週期、只計 18–60 天）、規律性（全距 >7 天不規律、少於 3 個為未知）；撰寫 `Tests/GlucoseCoreTests/CycleProfileTests.swift`：無實際週期時等於輸入、兩個週期的加權（30 與 26、28 得 29）、超出範圍的週期不計、規律／不規律／未知，`swift test` 通過
+- [x] 1.3 修改 `Packages/GlucoseCore/Sources/GlucoseCore/CycleSources.swift` 把月經紀錄展開成出血日（缺結束日用推估月經天數），並新增 `DosingPhase.swift`（五段分期、推估標示、超過推估長度為未知）；撰寫 `Tests/GlucoseCoreTests/DosingPhaseTests.swift`：28 天週期各段日數（1–5、6–12、13–15、16–21、22–28）、32 天週期、缺結束日、超過推估日為未知、目前週期標示推估、與 Health 出血日合併不重複，`swift test` 通過
 
 ## 2. 餐時與校正係數（cycle-meal-factor）
 

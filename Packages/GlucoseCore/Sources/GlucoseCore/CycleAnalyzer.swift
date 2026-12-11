@@ -16,14 +16,25 @@ public struct CycleAnalyzer: Sendable {
     public let periods: [Period]
     public let averageCycleLength: Int
     public let calendar: Calendar
+    /// Lengths of the real (plausible) cycles, oldest first.
+    public let actualCycleLengths: [Int]
+    public let regularity: CycleRegularity
+    /// Bleeding days assumed when only a period's first day is known.
+    public let assumedPeriodDays: Int
 
     /// Bleeding days separated by more than this many days start a new period.
     static let newPeriodGapDays = 7
     static let lutealLength = 14
     static let plausibleCycle = 18...60
 
-    public init(flow: [FlowRecord], calendar: Calendar = .current) {
+    /// - Parameters:
+    ///   - baseline: the user's typical values; the cycle length estimate starts from it and moves
+    ///     toward the real records (see `CycleProfile`). Without it, recent real cycles are averaged.
+    ///   - assumedPeriodDays: bleeding days assumed for a period whose only known day is the first.
+    public init(flow: [FlowRecord], calendar: Calendar = .current, baseline: CycleBaseline? = nil,
+                assumedPeriodDays: Int = CycleProfile.defaultPeriodLength) {
         self.calendar = calendar
+        self.assumedPeriodDays = assumedPeriodDays
         let byDay = Dictionary(grouping: flow, by: { calendar.startOfDay(for: $0.date) })
         let days = byDay.keys.sorted()
 
@@ -49,13 +60,9 @@ public struct CycleAnalyzer: Sendable {
         let lengths = zip(periods, periods.dropFirst())
             .map { Self.daysBetween($0.start, $1.start, calendar) }
             .filter { Self.plausibleCycle.contains($0) }
-        if lengths.isEmpty {
-            averageCycleLength = 28
-        } else {
-            // Use the most recent 6 cycles so the estimate follows current patterns.
-            let recent = lengths.suffix(6)
-            averageCycleLength = Int((Double(recent.reduce(0, +)) / Double(recent.count)).rounded())
-        }
+        actualCycleLengths = lengths
+        averageCycleLength = CycleProfile.cycleLength(baseline: baseline, actualLengths: lengths)
+        regularity = CycleProfile.regularity(actualLengths: lengths)
     }
 
     public var lastPeriodStart: Date? { periods.last?.start }
@@ -89,8 +96,8 @@ public struct CycleAnalyzer: Sendable {
         if cycleDay > length + (predicted ? 7 : 0) { return nil }
 
         let ovulationDay = max(length - Self.lutealLength, 8)
-        // Only the first day logged → assume a typical 5-day period.
-        let bleeding = period.bleedingDays <= 1 ? 5 : period.bleedingDays
+        // Only the first day logged → assume the estimated period length.
+        let bleeding = period.bleedingDays <= 1 ? assumedPeriodDays : period.bleedingDays
         let phase: CyclePhase
         if cycleDay <= min(bleeding, 10) {
             phase = .menstrual

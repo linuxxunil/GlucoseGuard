@@ -85,10 +85,15 @@ final class MealStoreFormatTests: XCTestCase {
 
     func testContextFieldsRoundTrip() throws {
         var snap = try sample()
-        snap.manualPeriodStarts = [t0, t0.addingTimeInterval(28 * 86400)]
+        snap.periods = [PeriodRecord(start: t0, end: t0.addingTimeInterval(4 * 86400)),
+                        PeriodRecord(start: t0.addingTimeInterval(28 * 86400))]
+        snap.cycleBaseline = CycleBaseline(typicalCycleLength: 30, typicalPeriodLength: 5)
+        snap.cycleDosing = CycleDosingSettings(mealFactorEnabled: true)
         snap.contextSettings = ContextSettings(weatherEnabled: false, latitude: 22.63, longitude: 120.3)
         let result = StoreCoding.decode(try StoreCoding.encode(snap))
-        XCTAssertEqual(result.snapshot.manualPeriodStarts, snap.manualPeriodStarts)
+        XCTAssertEqual(result.snapshot.periods, snap.periods)
+        XCTAssertEqual(result.snapshot.cycleBaseline, snap.cycleBaseline)
+        XCTAssertEqual(result.snapshot.cycleDosing, snap.cycleDosing)
         XCTAssertEqual(result.snapshot.contextSettings, snap.contextSettings)
         XCTAssertEqual(result.snapshot, snap)
     }
@@ -96,7 +101,9 @@ final class MealStoreFormatTests: XCTestCase {
     func testOldFileWithoutContextFieldsUsesDefaults() {
         let json = #"{"schemaVersion": 1, "meals": []}"#
         let snap = StoreCoding.decode(Data(json.utf8)).snapshot
-        XCTAssertTrue(snap.manualPeriodStarts.isEmpty)
+        XCTAssertTrue(snap.periods.isEmpty)
+        XCTAssertNil(snap.cycleBaseline)
+        XCTAssertEqual(snap.cycleDosing, CycleDosingSettings())
         XCTAssertEqual(snap.contextSettings, ContextSettings())
         XCTAssertTrue(snap.contextSettings.weatherEnabled)
         XCTAssertEqual(snap.contextSettings.latitude, 25.03)
@@ -115,6 +122,29 @@ final class MealStoreFormatTests: XCTestCase {
         let result = StoreCoding.decode(Data(json.utf8))
         XCTAssertFalse(result.wasCorrupted)
         XCTAssertEqual(result.snapshot.contextSettings, ContextSettings())
-        XCTAssertTrue(result.snapshot.manualPeriodStarts.isEmpty)
+        XCTAssertTrue(result.snapshot.periods.isEmpty)
+    }
+
+    func testVersionOneManualStartsBecomePeriods() {
+        let json = #"{"schemaVersion": 1, "manualPeriodStarts": ["2027-03-01T00:00:00Z", "2027-03-29T00:00:00Z"]}"#
+        let snap = StoreCoding.decode(Data(json.utf8)).snapshot
+        XCTAssertEqual(snap.periods.count, 2)
+        XCTAssertEqual(snap.periods.map(\.start), [ISO8601DateFormatter().date(from: "2027-03-01T00:00:00Z")!,
+                                                   ISO8601DateFormatter().date(from: "2027-03-29T00:00:00Z")!])
+        XCTAssertTrue(snap.periods.allSatisfy { $0.end == nil })
+    }
+
+    func testNewFilesWriteVersionTwoWithoutLegacyField() throws {
+        var snap = StoreSnapshot()
+        snap.periods = [PeriodRecord(start: t0)]
+        let text = String(decoding: try StoreCoding.encode(snap), as: UTF8.self)
+        XCTAssertTrue(text.contains("\"schemaVersion\" : 2"))
+        XCTAssertFalse(text.contains("manualPeriodStarts"))
+        XCTAssertFalse(StoreCoding.decode(try StoreCoding.encode(snap)).isFromNewerVersion)
+    }
+
+    func testPeriodsFieldWinsOverLegacyField() {
+        let json = #"{"schemaVersion": 2, "periods": [], "manualPeriodStarts": ["2027-03-01T00:00:00Z"]}"#
+        XCTAssertTrue(StoreCoding.decode(Data(json.utf8)).snapshot.periods.isEmpty)
     }
 }

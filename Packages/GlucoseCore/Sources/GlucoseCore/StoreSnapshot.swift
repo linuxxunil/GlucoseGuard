@@ -59,7 +59,7 @@ public struct ContextSettings: Equatable, Codable, Sendable {
 
 /// Everything the app stores on the phone, as one versioned JSON document.
 public struct StoreSnapshot: Equatable, Codable, Sendable {
-    public static let currentVersion = 1
+    public static let currentVersion = 2
 
     public var schemaVersion: Int
     public var meals: [MealRecord]
@@ -68,28 +68,36 @@ public struct StoreSnapshot: Equatable, Codable, Sendable {
     public var settings: InsulinSettings
     /// Start times of possible-meal events the user dismissed.
     public var dismissedEvents: [Date]
-    /// Period start dates typed in by the user (used when Health has no menstrual data).
-    public var manualPeriodStarts: [Date]
+    /// Periods logged by the user (start and, once known, end). Replaces the version-1
+    /// `manualPeriodStarts`, which are converted on load.
+    public var periods: [PeriodRecord]
     public var contextSettings: ContextSettings
+    /// Typical cycle values entered at first use; nil until the user sets them.
+    public var cycleBaseline: CycleBaseline?
+    public var cycleDosing: CycleDosingSettings
 
     public init(schemaVersion: Int = StoreSnapshot.currentVersion, meals: [MealRecord] = [],
                 myMeals: [MyMeal] = [], longActing: [LongActingEntry] = [],
                 settings: InsulinSettings = InsulinSettings(), dismissedEvents: [Date] = [],
-                manualPeriodStarts: [Date] = [], contextSettings: ContextSettings = ContextSettings()) {
+                periods: [PeriodRecord] = [], contextSettings: ContextSettings = ContextSettings(),
+                cycleBaseline: CycleBaseline? = nil, cycleDosing: CycleDosingSettings = CycleDosingSettings()) {
         self.schemaVersion = schemaVersion
         self.meals = meals
         self.myMeals = myMeals
         self.longActing = longActing
         self.settings = settings
         self.dismissedEvents = dismissedEvents
-        self.manualPeriodStarts = manualPeriodStarts
+        self.periods = periods
         self.contextSettings = contextSettings
+        self.cycleBaseline = cycleBaseline
+        self.cycleDosing = cycleDosing
     }
 
     public static func == (a: StoreSnapshot, b: StoreSnapshot) -> Bool {
         a.schemaVersion == b.schemaVersion && a.meals == b.meals && a.myMeals == b.myMeals
             && a.longActing == b.longActing && a.settings == b.settings && a.dismissedEvents == b.dismissedEvents
-            && a.manualPeriodStarts == b.manualPeriodStarts && a.contextSettings == b.contextSettings
+            && a.periods == b.periods && a.contextSettings == b.contextSettings
+            && a.cycleBaseline == b.cycleBaseline && a.cycleDosing == b.cycleDosing
     }
 }
 
@@ -157,9 +165,14 @@ public enum StoreCoding {
         let dismissed: [Date] = (root["dismissedEvents"] as? [String])?.compactMap {
             ISO8601DateFormatter().date(from: $0)
         } ?? []
-        let manualStarts: [Date] = (root["manualPeriodStarts"] as? [String])?.compactMap {
-            ISO8601DateFormatter().date(from: $0)
-        } ?? []
+        // Version 1 stored only start dates; each becomes a period without an end date.
+        var periods = records("periods", as: PeriodRecord.self)
+        if root["periods"] == nil {
+            let legacy: [Date] = (root["manualPeriodStarts"] as? [String])?.compactMap {
+                ISO8601DateFormatter().date(from: $0)
+            } ?? []
+            periods = legacy.map { PeriodRecord(start: $0) }
+        }
         let snapshot = StoreSnapshot(
             schemaVersion: version,
             meals: records("meals", as: MealRecord.self),
@@ -167,8 +180,10 @@ public enum StoreCoding {
             longActing: records("longActing", as: LongActingEntry.self),
             settings: single("settings", as: InsulinSettings.self) ?? InsulinSettings(),
             dismissedEvents: dismissed,
-            manualPeriodStarts: manualStarts,
-            contextSettings: single("contextSettings", as: ContextSettings.self) ?? ContextSettings())
+            periods: periods,
+            contextSettings: single("contextSettings", as: ContextSettings.self) ?? ContextSettings(),
+            cycleBaseline: single("cycleBaseline", as: CycleBaseline.self),
+            cycleDosing: single("cycleDosing", as: CycleDosingSettings.self) ?? CycleDosingSettings())
         return StoreLoadResult(snapshot: snapshot, skippedRecords: skipped, wasCorrupted: false,
                                isFromNewerVersion: version > StoreSnapshot.currentVersion)
     }
