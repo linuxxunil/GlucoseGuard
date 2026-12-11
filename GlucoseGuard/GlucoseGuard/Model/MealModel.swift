@@ -323,6 +323,21 @@ final class MealModel {
         return RatioReviewPrompt.shouldReview(adoptedAt: latest, meals: snapshot.meals, events: allEvents)
     }
 
+    // MARK: - Doctor report
+
+    /// Builds the report for the last `days` complete days. Reloads enough history first, then does the
+    /// heavy work off the main actor.
+    func doctorReport(days: Int, now: Date = .now) async -> DoctorReport {
+        await reloadHistory(atLeastDays: Double(days + 1))
+        let input = DoctorReportInput(days: days, now: now, readings: historyReadings, meals: snapshot.meals,
+                                      outcomes: outcomes, events: allEvents, longActing: snapshot.longActing,
+                                      settings: snapshot.settings, targets: probe.targets, cycle: cycleAnalyzer,
+                                      cycleDosing: snapshot.cycleDosing)
+        return await Task.detached(priority: .userInitiated) {
+            DoctorReportBuilder().build(input)
+        }.value
+    }
+
     // MARK: - Editing meals
 
     @discardableResult
@@ -398,13 +413,14 @@ final class MealModel {
 
     // MARK: - History from Health
 
-    func reloadHistory() async {
+    /// Loads glucose history from Health. `atLeastDays` widens the range (e.g. for a 90-day report).
+    func reloadHistory(atLeastDays: Double = 0) async {
         let now = Date()
         let earliestMeal = snapshot.meals.map(\.time).min() ?? now
         let capped = max(earliestMeal.addingTimeInterval(-3600), now.addingTimeInterval(-365 * 86_400))
         // Cycle analysis compares fasting glucose over the last few cycles, so keep about 200 days then.
         let hasCycleData = !snapshot.periods.isEmpty || !context.healthFlow.isEmpty
-        let minDays: Double = hasCycleData ? 200 : 10
+        let minDays: Double = max(hasCycleData ? 200 : 10, atLeastDays)
         let start = min(capped, now.addingTimeInterval(-minDays * 86_400))
         historyReadings = await probe.loadHistory(from: start, to: now)
         rebuildDerived()

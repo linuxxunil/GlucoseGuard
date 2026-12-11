@@ -15,6 +15,9 @@ struct SettingsHomeView: View {
                     NavigationLink("資料診斷") { DiagnosticsView(model: probe) }
                 }
                 Section {
+                    NavigationLink("給醫療團隊的報告（PDF）") { DoctorReportView(model: meals) }
+                }
+                Section {
                     Text(MedicalNote.text)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
