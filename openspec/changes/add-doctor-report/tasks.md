@@ -1,12 +1,12 @@
 ## 1. CGM 指標與每日分布（核心）
 
-- [ ] 1.1 新增 `Packages/GlucoseCore/Sources/GlucoseCore/CGMMetrics.swift`：資料完整度、平均、GMI、變異係數、範圍內與 <70、<54、>180、>250 比例；並新增 `Tests/GlucoseCoreTests/CGMMetricsTests.swift`（規格的 70/5/1/25 情境、完整度 60% 標示不足、空資料）；驗證：`swift test` 通過
-- [ ] 1.2 新增 `Packages/GlucoseCore/Sources/GlucoseCore/DailyProfile.swift`：每小時 5／25／50／75／95 百分位，少於 10 筆回傳 nil；並新增 `Tests/GlucoseCoreTests/DailyProfileTests.swift`（線性內插、跨時區以傳入 calendar 計、少於 10 筆留空）；驗證：`swift test` 通過
+- [x] 1.1 新增 `Packages/GlucoseCore/Sources/GlucoseCore/CGMMetrics.swift`：資料完整度、平均、GMI、變異係數、範圍內與 <70、<54、>180、>250 比例；並新增 `Tests/GlucoseCoreTests/CGMMetricsTests.swift`（規格的 70/5/1/25 情境、完整度 60% 標示不足、空資料）；驗證：`swift test` 通過
+- [x] 1.2 新增 `Packages/GlucoseCore/Sources/GlucoseCore/DailyProfile.swift`：每小時 5／25／50／75／95 百分位，少於 10 筆回傳 nil；並新增 `Tests/GlucoseCoreTests/DailyProfileTests.swift`（線性內插、跨時區以傳入 calendar 計、少於 10 筆留空）；驗證：`swift test` 通過
 
 ## 2. 報告資料彙整（核心）
 
-- [ ] 2.1 新增 `Packages/GlucoseCore/Sources/GlucoseCore/DoctorReport.swift`：`DoctorReport` 各區塊資料型別與 `DoctorReportBuilder`，完成期間計算、設定摘要（含比例來源與採用日期、未設定）、CGM 區塊與餐前胰島素摘要（照建議／高於／低於、差異中位數、餐後目標內比例、餐後低血糖次數、少於 3 餐資料不足）；並新增 `Tests/GlucoseCoreTests/DoctorReportTests.swift` 涵蓋規格情境；驗證：`swift test` 通過
-- [ ] 2.2 在 `DoctorReport.swift` 加入比例估計對照、長效每日列表與統計（含週期計畫加量／回到基準日期與取消原因）、週期區塊（五段分期、係數、計畫狀態與每週期空腹差、開關狀態，無月經資料時省略）、門檻清單（讀取實際參數常數）；在 `DoctorReportTests.swift` 補測試；驗證：`swift test` 通過
+- [x] 2.1 新增 `Packages/GlucoseCore/Sources/GlucoseCore/DoctorReport.swift`：`DoctorReport` 各區塊資料型別與 `DoctorReportBuilder`，完成期間計算、設定摘要（含比例來源與採用日期、未設定）、CGM 區塊與餐前胰島素摘要（照建議／高於／低於、差異中位數、餐後目標內比例、餐後低血糖次數、少於 3 餐資料不足）；並新增 `Tests/GlucoseCoreTests/DoctorReportTests.swift` 涵蓋規格情境；驗證：`swift test` 通過
+- [x] 2.2 在 `DoctorReport.swift` 加入比例估計對照、長效每日列表與統計（含週期計畫加量／回到基準日期與取消原因）、週期區塊（五段分期、係數、計畫狀態與每週期空腹差、開關狀態，無月經資料時省略）、門檻清單（讀取實際參數常數）；在 `DoctorReportTests.swift` 補測試；驗證：`swift test` 通過
 
 ## 3. App：產生與分享
 
