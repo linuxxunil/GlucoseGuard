@@ -142,6 +142,17 @@ public struct CycleLongActingPlanner: Sendable {
         return .available(evidence)
     }
 
+    /// The two notification days of the current cycle: the first increase day and the first day
+    /// back at the baseline. Nil when today's phase is unknown.
+    public func notificationDates(on date: Date, cycle: CycleAnalyzer) -> (increase: Date, back: Date)? {
+        guard let info = cycle.dosingDay(for: calendar.startOfDay(for: date)), info.isPredicted else { return nil }
+        let increaseStartDay = info.lateLutealStartDay - parameters.leadDays
+        let backStartDay = info.cycleLength + 1 - parameters.leadDays
+        guard let inc = calendar.date(byAdding: .day, value: increaseStartDay - 1, to: info.cycleStart),
+              let back = calendar.date(byAdding: .day, value: backStartDay - 1, to: info.cycleStart) else { return nil }
+        return (inc, back)
+    }
+
     // MARK: Today
 
     /// Today's plan. Call only when the plan is switched on and `status` is `.available`.

@@ -13,7 +13,7 @@ public struct PeriodRecord: Identifiable, Hashable, Codable, Sendable {
     }
 }
 
-public enum PeriodRecordError: Error, Equatable {
+public enum PeriodRecordError: LocalizedError, Equatable {
     case endBeforeStart
     /// The record overlaps an existing one starting on this day.
     case overlaps(Date)
@@ -24,6 +24,8 @@ public enum PeriodRecordError: Error, Equatable {
         case .overlaps: return "這段日期和已有的月經紀錄重疊。"
         }
     }
+
+    public var errorDescription: String? { message }
 }
 
 public enum PeriodLog {

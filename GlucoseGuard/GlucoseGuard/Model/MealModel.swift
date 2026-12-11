@@ -60,12 +60,125 @@ final class MealModel {
         }
     }
 
-    var manualPeriodStarts: [Date] { snapshot.manualPeriodStarts.sorted(by: >) }
+    // MARK: - Period log and cycle dosing
 
-    /// Cycle analysis from Health bleeding days plus manually entered period starts; nil without any data.
+    /// Logged periods, newest first.
+    var periods: [PeriodRecord] { snapshot.periods.sorted { $0.start > $1.start } }
+
+    var cycleBaseline: CycleBaseline? { snapshot.cycleBaseline }
+
+    /// True until the user has entered typical values (or has period records to start from).
+    var needsCycleSetup: Bool { snapshot.cycleBaseline == nil }
+
+    var cycleDosing: CycleDosingSettings {
+        get { snapshot.cycleDosing }
+        set {
+            snapshot.cycleDosing = newValue
+            persist()
+            Task { await updateCyclePlanNotifications() }
+        }
+    }
+
+    /// Cycle analysis from Health bleeding days, logged periods and typical values; nil without any data.
     var cycleAnalyzer: CycleAnalyzer? {
-        let flow = CycleSources.merge(health: context.healthFlow, manualStarts: snapshot.manualPeriodStarts)
-        return flow.isEmpty ? nil : CycleAnalyzer(flow: flow)
+        CycleAnalyzer.build(health: context.healthFlow, periods: snapshot.periods, baseline: snapshot.cycleBaseline)
+    }
+
+    /// First-time setup: typical cycle and period length plus the most recent period.
+    func completeCycleSetup(cycleLength: Int, periodLength: Int, lastStart: Date, lastEnd: Date?) throws {
+        guard let baseline = CycleBaseline(typicalCycleLength: cycleLength, typicalPeriodLength: periodLength) else {
+            throw CycleSetupError.outOfRange
+        }
+        let record = PeriodRecord(start: lastStart, end: lastEnd)
+        try PeriodLog.validate(record, among: snapshot.periods)
+        snapshot.cycleBaseline = baseline
+        snapshot.periods.append(record)
+        snapshot.periods = PeriodLog.normalized(snapshot.periods)
+        afterPeriodsChanged()
+    }
+
+    func updateCycleBaseline(cycleLength: Int, periodLength: Int) throws {
+        guard let baseline = CycleBaseline(typicalCycleLength: cycleLength, typicalPeriodLength: periodLength) else {
+            throw CycleSetupError.outOfRange
+        }
+        snapshot.cycleBaseline = baseline
+        afterPeriodsChanged()
+    }
+
+    /// Adds or replaces a period record (matched by id). Throws when it overlaps or ends before it starts.
+    func savePeriod(_ record: PeriodRecord) throws {
+        try PeriodLog.validate(record, among: snapshot.periods)
+        snapshot.periods.removeAll { $0.id == record.id }
+        snapshot.periods.append(record)
+        snapshot.periods = PeriodLog.normalized(snapshot.periods)
+        afterPeriodsChanged()
+    }
+
+    func deletePeriod(id: UUID) {
+        snapshot.periods.removeAll { $0.id == id }
+        afterPeriodsChanged()
+    }
+
+    /// The most recent record without an end date, if it is the latest one (for the "add end date" prompt).
+    var openPeriod: PeriodRecord? {
+        guard let latest = periods.first, latest.end == nil else { return nil }
+        return latest
+    }
+
+    /// Today's dosing phase; nil when unknown.
+    func dosingDay(on date: Date = .now) -> DosingDay? { cycleAnalyzer?.dosingDay(for: date) }
+
+    func cycleMealFactors() -> CycleMealFactors {
+        CycleMealFactorEstimator().estimate(meals: snapshot.meals, outcomes: outcomes, events: allEvents,
+                                            cycle: cycleAnalyzer)
+    }
+
+    /// Fasting days for cycle analysis (about six months).
+    private func cycleFastingDays(now: Date = .now) -> [FastingDay] {
+        FastingDayBuilder.days(readings: historyReadings, meals: snapshot.meals, now: now, lastDays: 200)
+    }
+
+    func cyclePlanStatus(now: Date = .now) -> CyclePlanStatus {
+        CycleLongActingPlanner(settings: snapshot.settings).status(cycle: cycleAnalyzer,
+                                                                   fastingDays: cycleFastingDays(now: now))
+    }
+
+    /// Today's plan day, only when the switch is on and the plan is available.
+    func cyclePlanDay(now: Date = .now) -> CyclePlanDay? {
+        guard snapshot.cycleDosing.longActingPlanEnabled, let cycle = cycleAnalyzer else { return nil }
+        let planner = CycleLongActingPlanner(settings: snapshot.settings)
+        let fasting = cycleFastingDays(now: now)
+        guard case .available = planner.status(cycle: cycle, fastingDays: fasting) else { return nil }
+        let illness = snapshot.meals.filter { $0.flags.contains(.illness) }.map(\.time)
+        return planner.plan(on: now, cycle: cycle, fastingDays: fasting, longActing: snapshot.longActing,
+                            illnessDays: illness)
+    }
+
+    /// Schedules the two plan notifications for the current cycle, or removes them.
+    func updateCyclePlanNotifications(now: Date = .now) async {
+        guard let plan = cyclePlanDay(now: now), let cycle = cycleAnalyzer else {
+            CyclePlanReminder.cancel()
+            return
+        }
+        switch plan.state {
+        case .cancelled, .needsBaseline:
+            CyclePlanReminder.cancel()
+            return
+        default:
+            break
+        }
+        guard let dates = CycleLongActingPlanner(settings: snapshot.settings).notificationDates(on: now, cycle: cycle)
+        else {
+            CyclePlanReminder.cancel()
+            return
+        }
+        await CyclePlanReminder.schedule(increase: dates.increase, back: dates.back, now: now)
+    }
+
+    private func afterPeriodsChanged() {
+        persist()
+        applyContextBackfill()
+        Task { await updateCyclePlanNotifications() }
     }
 
     /// Phase and cached temperature for the day `date` falls on. Never waits for the network.
@@ -82,19 +195,6 @@ final class MealModel {
                                          fastingDays: fasting, cycle: cycleAnalyzer)
     }
 
-    func addPeriodStart(_ date: Date) {
-        let day = Calendar.current.startOfDay(for: date)
-        guard !snapshot.manualPeriodStarts.contains(day) else { return }
-        snapshot.manualPeriodStarts.append(day)
-        persist()
-        applyContextBackfill()
-    }
-
-    func removePeriodStart(_ date: Date) {
-        snapshot.manualPeriodStarts.removeAll { $0 == date }
-        persist()
-    }
-
     /// Reads Health cycle data, fetches missing temperatures, then fills in meal fields that were
     /// empty. Runs at launch and when returning to the foreground; the file is only written when
     /// something changed.
@@ -104,6 +204,7 @@ final class MealModel {
         let days = snapshot.meals.map(\.time) + [Date.now]
         await context.weather.refresh(days: days, settings: settings)
         applyContextBackfill()
+        await updateCyclePlanNotifications()
     }
 
     private func applyContextBackfill() {
@@ -175,7 +276,9 @@ final class MealModel {
             mealType: mealType,
             now: time,
             history: snapshot.meals.map { HistoricalMeal(record: $0, outcome: outcomes[$0.id]) },
-            recentRapidDoses: doses
+            recentRapidDoses: doses,
+            cycleAdjustment: cycleMealFactors().adjustment(on: time, cycle: cycleAnalyzer,
+                                                           enabled: snapshot.cycleDosing.mealFactorEnabled)
         )
         return DoseSuggester(settings: snapshot.settings).suggest(input)
     }
@@ -183,7 +286,8 @@ final class MealModel {
     func longActingSuggestion(now: Date = .now) -> LongActingSuggestion {
         let days = FastingDayBuilder.days(readings: historyReadings, meals: snapshot.meals, now: now, lastDays: 10)
         let previous = snapshot.longActing.max { $0.time < $1.time }?.units
-        return LongActingSuggester(settings: snapshot.settings).suggest(previousDose: previous, days: days)
+        return LongActingSuggester(settings: snapshot.settings)
+            .suggest(previousDose: previous, days: days, cyclePlan: cyclePlanDay(now: now))
     }
 
     // MARK: - Ratio estimates
@@ -288,6 +392,7 @@ final class MealModel {
         snapshot.longActing.removeAll { calendar.isDate($0.time, inSameDayAs: time) }
         snapshot.longActing.append(LongActingEntry(time: time, units: units, suggestedUnits: suggestedUnits))
         persist()
+        Task { await updateCyclePlanNotifications() }
         return true
     }
 
@@ -297,7 +402,10 @@ final class MealModel {
         let now = Date()
         let earliestMeal = snapshot.meals.map(\.time).min() ?? now
         let capped = max(earliestMeal.addingTimeInterval(-3600), now.addingTimeInterval(-365 * 86_400))
-        let start = min(capped, now.addingTimeInterval(-10 * 86_400))
+        // Cycle analysis compares fasting glucose over the last few cycles, so keep about 200 days then.
+        let hasCycleData = !snapshot.periods.isEmpty || !context.healthFlow.isEmpty
+        let minDays: Double = hasCycleData ? 200 : 10
+        let start = min(capped, now.addingTimeInterval(-minDays * 86_400))
         historyReadings = await probe.loadHistory(from: start, to: now)
         rebuildDerived()
     }
@@ -344,5 +452,13 @@ final class MealModel {
             if readings[mid].date < date { low = mid + 1 } else { high = mid }
         }
         return low
+    }
+}
+
+enum CycleSetupError: LocalizedError {
+    case outOfRange
+
+    var errorDescription: String? {
+        "週期天數請輸入 \(CycleBaseline.cycleRange.lowerBound)–\(CycleBaseline.cycleRange.upperBound) 天，月經天數請輸入 \(CycleBaseline.periodRange.lowerBound)–\(CycleBaseline.periodRange.upperBound) 天。"
     }
 }

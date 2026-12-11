@@ -15,12 +15,16 @@ public struct MealTypeInsights: Hashable, Sendable {
     public let byPhase: [InsightGroup<CyclePhase>]
     /// Median units per 10 g carbs, by temperature band.
     public let byTemperature: [InsightGroup<TemperatureBand>]
+    /// Median units per 10 g carbs, by the five dosing phases computed from the meal date.
+    public var byDosingPhase: [InsightGroup<DosingPhase>] = []
 }
 
 public struct ContextInsightsResult: Hashable, Sendable {
     public let meals: [MealTypeInsights]
     /// Mean fasting glucose (mg/dL) by cycle phase.
     public let fastingByPhase: [InsightGroup<CyclePhase>]
+    /// Mean fasting glucose (mg/dL) by the five dosing phases.
+    public var fastingByDosingPhase: [InsightGroup<DosingPhase>] = []
 }
 
 /// Descriptive comparison only. Nothing here feeds dose suggestions.
@@ -39,13 +43,15 @@ public struct ContextInsights: Sendable {
                         fastingDays: [FastingDay], cycle: CycleAnalyzer?,
                         calendar: Calendar = .current) -> ContextInsightsResult {
         // Usable meals with carbs > 0 -> units per 10 g.
-        let samples: [(type: MealType, per10g: Double, phase: CyclePhase?, band: TemperatureBand?)] =
+        let samples: [(type: MealType, per10g: Double, phase: CyclePhase?, band: TemperatureBand?,
+                       dosing: DosingPhase?)] =
             meals.compactMap { meal in
                 guard let carbs = meal.carbs, carbs > 0,
                       evaluator.evaluate(meal, among: meals, events: events).usable else { return nil }
                 return (meal.mealType, meal.units / carbs * 10,
                         meal.cyclePhase.flatMap(CyclePhase.init(rawValue:)),
-                        meal.temperatureC.map(TemperatureBand.of))
+                        meal.temperatureC.map(TemperatureBand.of),
+                        cycle?.dosingDay(for: meal.time)?.phase)
             }
 
         var perType: [MealTypeInsights] = []
@@ -53,8 +59,10 @@ public struct ContextInsights: Sendable {
             let ofType = samples.filter { $0.type == type }
             let phases = group(ofType.compactMap { s in s.phase.map { ($0, s.per10g) } }, aggregate: Self.median)
             let bands = group(ofType.compactMap { s in s.band.map { ($0, s.per10g) } }, aggregate: Self.median)
-            if !phases.isEmpty || !bands.isEmpty {
-                perType.append(MealTypeInsights(mealType: type, byPhase: phases, byTemperature: bands))
+            let dosing = group(ofType.compactMap { s in s.dosing.map { ($0, s.per10g) } }, aggregate: Self.median)
+            if !phases.isEmpty || !bands.isEmpty || !dosing.isEmpty {
+                perType.append(MealTypeInsights(mealType: type, byPhase: phases, byTemperature: bands,
+                                                byDosingPhase: dosing))
             }
         }
 
@@ -64,7 +72,13 @@ public struct ContextInsights: Sendable {
             return (phase, mean)
         }, aggregate: Self.mean)
 
-        return ContextInsightsResult(meals: perType, fastingByPhase: fasting)
+        let fastingDosing = group(fastingDays.compactMap { d -> (DosingPhase, Double)? in
+            guard let mean = d.fastingMeanMgdl,
+                  let phase = cycle?.dosingDay(for: calendar.startOfDay(for: d.day))?.phase else { return nil }
+            return (phase, mean)
+        }, aggregate: Self.mean)
+
+        return ContextInsightsResult(meals: perType, fastingByPhase: fasting, fastingByDosingPhase: fastingDosing)
     }
 
     private func group<K: Hashable & Comparable & Sendable>(

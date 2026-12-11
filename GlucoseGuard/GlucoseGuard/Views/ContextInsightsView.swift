@@ -2,8 +2,8 @@ import SwiftUI
 import GlucoseCore
 
 /// Describes how the dose per 10 g of carbs and the fasting glucose differ by cycle phase and
-/// temperature. Purely descriptive: every group looks the same, no colors or wording of judgment,
-/// and nothing here affects any dose suggestion.
+/// temperature. Purely descriptive: every group looks the same, no colors or wording of judgment.
+/// Phases are the five dosing phases, computed from each meal's date, so older meals count too.
 struct ContextInsightsView: View {
     let model: MealModel
 
@@ -20,15 +20,15 @@ struct ContextInsightsView: View {
             }
             if result.meals.isEmpty {
                 Section {
-                    Text("還沒有帶有週期階段或氣溫的可用餐點。記錄幾餐後這裡就會出現比較。")
+                    Text("還沒有可以分期或帶有氣溫的可用餐點。記錄幾餐後這裡就會出現比較。")
                         .foregroundStyle(.secondary)
                 }
             }
             ForEach(result.meals, id: \.mealType) { insights in
                 Section("\(insights.mealType.displayName)：每 10 g 碳水的施打單位（中位數）") {
-                    if !insights.byPhase.isEmpty {
-                        Text("依週期階段").font(.subheadline).foregroundStyle(.secondary)
-                        ForEach(insights.byPhase, id: \.key) { group in
+                    if !insights.byDosingPhase.isEmpty {
+                        Text("依週期分期").font(.subheadline).foregroundStyle(.secondary)
+                        ForEach(insights.byDosingPhase, id: \.key) { group in
                             row(group.key.displayName, group, unit: "單位 / 10 g", digits: 2)
                         }
                     }
@@ -40,9 +40,9 @@ struct ContextInsightsView: View {
                     }
                 }
             }
-            if !result.fastingByPhase.isEmpty {
-                Section("空腹血糖平均（依週期階段）") {
-                    ForEach(result.fastingByPhase, id: \.key) { group in
+            if !result.fastingByDosingPhase.isEmpty {
+                Section("空腹血糖平均（依週期分期）") {
+                    ForEach(result.fastingByDosingPhase, id: \.key) { group in
                         fastingRow(group)
                     }
                 }
@@ -65,7 +65,7 @@ struct ContextInsightsView: View {
         }
     }
 
-    private func fastingRow(_ group: InsightGroup<CyclePhase>) -> some View {
+    private func fastingRow(_ group: InsightGroup<DosingPhase>) -> some View {
         let unit = model.probe.unit
         return HStack {
             Text(group.key.displayName)

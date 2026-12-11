@@ -209,6 +209,13 @@ final class CycleLongActingPlannerTests: XCTestCase {
         XCTAssertEqual(plan(s, day: 29, doses: doses).state, .notActive)
     }
 
+    func testNotificationDates() {
+        let s = setup()
+        let dates = planner.notificationDates(on: cycleDay(s, 5, hours: 10), cycle: s.a)
+        XCTAssertEqual(dates?.increase, cycleDay(s, 19))
+        XCTAssertEqual(dates?.back, cycleDay(s, 26))
+    }
+
     func testMessages() {
         let s = setup()
         let doses = [LongActingEntry(time: cycleDay(s, 10, hours: 8), units: 20)]

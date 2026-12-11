@@ -48,6 +48,13 @@ struct LongActingLogView: View {
                     Text(actionText(s.action)).foregroundStyle(.secondary)
                 }
             }
+            if let plan = s.cyclePlan {
+                Label(planTitle(plan), systemImage: "calendar.circle").font(.subheadline)
+                if let baseline = plan.baselineDose {
+                    Text("基準劑量 \(formatUnits(baseline)) 單位（加量前最後一次紀錄）")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
             Text(s.message).font(.subheadline)
             if !s.recentFastingMeans.isEmpty {
                 Text("近 \(s.recentFastingMeans.count) 天空腹平均："
@@ -161,6 +168,22 @@ struct LongActingLogView: View {
                 let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
                 reminderMinutes = (parts.hour ?? 7) * 60 + (parts.minute ?? 30)
             })
+    }
+
+    private func planTitle(_ plan: CyclePlanDay) -> String {
+        switch plan.state {
+        case .notActive: return "週期計畫：今天不在計畫期間"
+        case .needsBaseline: return "週期計畫：需要加量前的劑量紀錄"
+        case .increase(let day): return "週期計畫：加量第 \(day) 天"
+        case .backToBaseline: return "週期計畫：已回到基準"
+        case .periodStarted: return "週期計畫：月經已開始，回到基準"
+        case .cancelled(let reason):
+            switch reason {
+            case .overnightLow: return "週期計畫已取消：夜間低血糖"
+            case .fastingLow: return "週期計畫已取消：空腹偏低"
+            case .illness: return "週期計畫已取消：生病"
+            }
+        }
     }
 
     private func actionText(_ action: LongActingAction) -> String {

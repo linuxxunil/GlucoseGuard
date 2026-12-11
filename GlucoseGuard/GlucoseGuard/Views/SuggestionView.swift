@@ -23,6 +23,10 @@ struct SuggestionView: View {
                 if let basis = suggestion.basis {
                     Text(basisText(basis)).font(.subheadline)
                 }
+                if let adjustment = suggestion.cycleAdjustment {
+                    Label("週期調整：\(adjustment.note)", systemImage: "calendar.circle")
+                        .font(.subheadline)
+                }
                 if let confidence = suggestion.confidence {
                     Text("信心：\(confidence.displayName)").font(.footnote).foregroundStyle(.secondary)
                 }
@@ -31,7 +35,7 @@ struct SuggestionView: View {
                     .font(.subheadline)
                     .foregroundStyle(.orange)
             }
-            ForEach(suggestion.notes, id: \.self) { note in
+            ForEach(suggestion.notes.filter { !$0.hasPrefix("週期調整：") }, id: \.self) { note in
                 Text(note).font(.footnote).foregroundStyle(.secondary)
             }
             Text(MedicalNote.text).font(.footnote).foregroundStyle(.secondary)

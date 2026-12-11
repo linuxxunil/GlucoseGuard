@@ -129,4 +129,27 @@ final class ContextInsightsTests: XCTestCase {
     }
 
     func day(_ m: Int, _ d: Int) -> Date { cal.date(from: DateComponents(year: 2027, month: m, day: d))! }
+
+    func testFiveDosingPhasesComeFromMealDate() throws {
+        // 28-day cycle 3/1–3/28: 3/8 is follicular (6–12), 3/24 late luteal (22–28).
+        let flow = [FlowRecord(date: day(3, 1), isCycleStart: true), FlowRecord(date: day(3, 29), isCycleStart: true)]
+        let cycle = CycleAnalyzer(flow: flow, calendar: cal)
+        var meals: [MealRecord] = []
+        for (d, units) in [(8, 5.0), (24, 6.0)] {
+            for hour in [8, 13, 19] {
+                // One meal per slot, older records without a stored phase.
+                let time = day(3, d).addingTimeInterval(Double(hour) * 3600)
+                let pre = PreMealGlucose(mgdl: 120, measuredAt: time, origin: .health, wasFresh: true)
+                meals.append(try MealRecord(time: time, units: units, carbs: 50, preGlucose: pre, mealType: .lunch))
+            }
+        }
+        let fasting = (22...27).map { FastingDay(day: day(3, $0), fastingMeanMgdl: 140) }
+        let insights = ContextInsights(minSamples: 1)
+        let r = insights.compute(meals: meals, events: [], fastingDays: fasting, cycle: cycle, calendar: cal)
+        let lunch = try XCTUnwrap(r.meals.first)
+        XCTAssertEqual(lunch.byDosingPhase.map(\.key), [.follicular, .lateLuteal])
+        XCTAssertEqual(try XCTUnwrap(lunch.byDosingPhase.last?.value), 1.2, accuracy: 1e-9)
+        XCTAssertEqual(r.fastingByDosingPhase.map(\.key), [.lateLuteal])
+        XCTAssertEqual(r.fastingByDosingPhase.first?.count, 6)
+    }
 }
