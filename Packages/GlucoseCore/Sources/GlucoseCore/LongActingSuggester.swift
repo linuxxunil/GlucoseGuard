@@ -37,6 +37,8 @@ public struct LongActingSuggestion: Hashable, Sendable {
     public var recentFastingMeans: [Double]
     public var discussWithTeam: Bool
     public var message: String
+    /// The cycle plan that shaped this suggestion, when one is active.
+    public var cyclePlan: CyclePlanDay? = nil
 }
 
 public struct LongActingParameters: Hashable, Sendable {
@@ -96,9 +98,36 @@ public struct LongActingSuggester: Sendable {
         return result(dose, .maintain, .withinTarget, means, false, "近日空腹血糖沒有一致偏離，建議維持前一次的劑量。")
     }
 
+    /// Combines the daily rule with a cycle long-acting plan day.
+    ///
+    /// The plan sets the target; the daily rule's change is added on top. The result never goes above
+    /// the plan's baseline plus the adjust limit, and the daily rule's low-glucose protection wins.
+    public func suggest(previousDose: Double?, days: [FastingDay], cyclePlan: CyclePlanDay?) -> LongActingSuggestion {
+        var daily = suggest(previousDose: previousDose, days: days)
+        guard let plan = cyclePlan, plan.state != .notActive else { return daily }
+        daily.cyclePlan = plan
+        guard let target = plan.targetUnits, let baseline = plan.baselineDose else {
+            if !plan.message.isEmpty { daily.message += "\n" + plan.message }
+            return daily
+        }
+        let previous = (previousDose ?? 0) > 0 ? previousDose! : baseline
+        let dailyChange = (daily.units ?? previous) - previous
+        var final = min(target + dailyChange, baseline + settings.longActingAdjustLimit)
+        if daily.reason == .overnightLow || daily.reason == .fastingLow, let units = daily.units {
+            final = min(final, units)
+        }
+        final = max(0, final)
+        daily.units = final
+        daily.action = final > previous ? .increase : (final < previous ? .decrease : .maintain)
+        daily.discussWithTeam = daily.discussWithTeam || final != previous
+        daily.message = plan.message + "\n" + daily.message
+        return daily
+    }
+
     // MARK: - Helpers
 
-    private func adjustStep(for dose: Double) -> Double {
+    /// One adjustment step: 5% of the dose, at least 1 unit, at most the adjust limit.
+    public func adjustStep(for dose: Double) -> Double {
         let raw = max(1, (dose * parameters.stepFraction).rounded())
         return min(settings.longActingAdjustLimit, raw)
     }

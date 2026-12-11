@@ -13,8 +13,8 @@
 
 ## 3. 長效提前計畫（cycle-long-acting-plan）
 
-- [ ] 3.1 新增 `Packages/GlucoseCore/Sources/GlucoseCore/CycleLongActingPlanner.swift`：觸發條件（3 個週期、近 3 個中 2 個黃體晚期空腹比濾泡高 ≥20、規律、黃體晚期無夜間低血糖）、不成立但有差異時只提醒、基準劑量為最近濾泡期劑量、加量期（推估黃體晚期前 3 天到推估月經前 3 天的前一天）、取消條件（夜間低血糖、空腹 <90、月經提早、超過推估日、生病標記，低血糖後本週期不再加量）；撰寫 `Tests/GlucoseCoreTests/CycleLongActingPlannerTests.swift`：28 天週期第 19–25 天加 1、第 26 天起回基準、不規律只提醒、2 個週期不觸發、加量第 2 天夜間 65 後回基準且本週期不再加、月經提早回基準，`swift test` 通過
-- [ ] 3.2 修改 `Packages/GlucoseCore/Sources/GlucoseCore/LongActingSuggester.swift` 合併週期計畫：相對基準合計增加不超過 2 單位、每日規則的低血糖保護優先、依據加註計畫狀態；補充 `LongActingSuggesterTests.swift`：計畫 +1 與每日 +2 合計上限 +2、每日規則判定低血糖時不加量、計畫關閉時行為不變，`swift test` 通過
+- [x] 3.1 新增 `Packages/GlucoseCore/Sources/GlucoseCore/CycleLongActingPlanner.swift`：觸發條件（3 個週期、近 3 個中 2 個黃體晚期空腹比濾泡高 ≥20、規律、黃體晚期無夜間低血糖）、不成立但有差異時只提醒、基準劑量為本週期加量開始前最後一次劑量、加量期（推估黃體晚期前 3 天到推估月經前 3 天的前一天）、取消條件（夜間低血糖、空腹 <90、月經提早、超過推估日、生病標記，低血糖後本週期不再加量）；撰寫 `Tests/GlucoseCoreTests/CycleLongActingPlannerTests.swift`：28 天週期第 19–25 天加 1、第 26 天起回基準、不規律只提醒、2 個週期不觸發、加量第 2 天夜間 65 後回基準且本週期不再加、月經提早回基準，`swift test` 通過
+- [x] 3.2 修改 `Packages/GlucoseCore/Sources/GlucoseCore/LongActingSuggester.swift` 合併週期計畫：相對基準合計增加不超過 2 單位、每日規則的低血糖保護優先、依據加註計畫狀態；補充 `LongActingSuggesterTests.swift`：計畫 +1 與每日 +2 合計上限 +2、每日規則判定低血糖時不加量、計畫關閉時行為不變，`swift test` 通過
 
 ## 4. App
 
